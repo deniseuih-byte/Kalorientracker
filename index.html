@@ -154,6 +154,10 @@ label.f{display:block;font-size:14px;font-weight:600;margin:12px 0 5px}
 .scan:hover{border-color:var(--coral)}
 .scan svg{width:54px;height:54px;color:var(--coral)}
 .scan input{position:absolute;width:1px;height:1px;opacity:0}
+.cam{position:relative;background:#111;border-radius:18px;overflow:hidden;aspect-ratio:4/3;display:grid;place-items:center}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam .aim{position:absolute;left:10%;right:10%;top:25%;bottom:25%;border:3px solid rgba(255,255,255,.9);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.cam p{position:relative;color:#fff;font-size:14px;margin:0}
 .note{background:light-dark(#fff4d6,#3a2f12);border-radius:12px;padding:10px 12px;font-size:14px;margin:6px 0}
 .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--card);border-radius:12px;padding:4px}
 .seg button{border-radius:9px;font-size:14px;font-weight:600;color:var(--mut);min-height:40px}
@@ -255,11 +259,12 @@ function render(){
 /* ---------- Dialoge ---------- */
 const ov=$('#ov'),sh=$('#sh');
 function open(title,html,back){
+ stopScan();
  sh.innerHTML=`<div class="shh">${back?`<button class="ib" id="back" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>`:''}<h3>${title}</h3><button class="ib" id="close" aria-label="Schließen">${ICON.x}</button></div>${html}`;
  ov.classList.add('on');sh.scrollTop=0;
  $('#close').onclick=close;if(back)$('#back').onclick=back;
 }
-function close(){ov.classList.remove('on');sh.innerHTML=''}
+function close(){stopScan();ov.classList.remove('on');sh.innerHTML=''}
 ov.addEventListener('click',e=>{if(e.target===ov)close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&ov.classList.contains('on'))close()});
 const mealSel=(sel)=>`<label class="f" for="meal">Mahlzeit</label><select id="meal">${settings().meals.map(m=>`<option value="${m.id}"${m.id===sel?' selected':''}>${esc(m.name)}</option>`).join('')}</select>`;
@@ -296,10 +301,12 @@ function addSheet(meal,tab){
   q.oninput=draw;draw();setTimeout(()=>q.focus(),50);
  }
  if(tab==='scan'){
-  c.innerHTML=`<label class="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg><b>Barcode fotografieren</b><span class="hint">Am Handy öffnet sich die Kamera. Den Strichcode groß und scharf ins Bild nehmen.</span><input type="file" id="cam" accept="image/*" capture="environment"></label>
-  <p class="hint" id="scanMsg" style="text-align:center;min-height:20px"></p>
-  <label class="f" for="code">Oder Nummer unter dem Barcode eintippen</label><div class="row"><input id="code" inputmode="numeric" placeholder="z. B. 9001234567890"><button class="chip" id="codeGo" style="min-height:44px">Suchen</button></div>
-  <p class="hint">Ein Produkt trägst du einmal ein – beim nächsten Scan sind die Nährwerte sofort da.</p>`;
+  c.innerHTML=`<div class="cam" id="camBox"><video id="vid" playsinline muted autoplay></video><div class="aim"></div><p id="camTxt">Kamera wird gestartet …</p></div>
+  <p class="hint" id="scanMsg" style="text-align:center;min-height:20px">Halte den Strichcode in den Rahmen – er wird automatisch erkannt.</p>
+  <details><summary>Klappt die Kamera nicht?</summary>
+  <label class="scan" style="margin-top:8px"><b>Barcode fotografieren</b><span class="hint">Strichcode groß und scharf ins Bild nehmen.</span><input type="file" id="cam" accept="image/*" capture="environment"></label>
+  <label class="f" for="code">Nummer unter dem Barcode eintippen</label><div class="row"><input id="code" inputmode="numeric" placeholder="z. B. 9001234567890"><button class="chip" id="codeGo" style="min-height:44px">Suchen</button></div></details>`;
+  startScan(code=>handleCode(code,meal));
   $('#cam').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#scanMsg').textContent='Barcode wird gelesen …';
    try{const code=await decode(f);if(code)handleCode(code,meal);else throw 0}
    catch(err){$('#scanMsg').textContent='Kein Barcode erkannt. Probier es näher und mit mehr Licht – oder tipp die Nummer ein.'}
@@ -310,10 +317,65 @@ function addSheet(meal,tab){
  if(tab==='manual')manualForm(c,{basis:'portion'},{meal});
 }
 
-function handleCode(code,meal){
+/* Live-Scanner */
+let scanStop=null;
+function stopScan(){if(scanStop){try{scanStop()}catch(e){}scanStop=null}}
+async function startScan(onCode){
+ stopScan();const v=$('#vid'),txt=$('#camTxt');let done=false,last='',hits=0;
+ const found=code=>{code=String(code).replace(/\D/g,'');if(done||code.length<6)return;
+  if(code===last)hits++;else{last=code;hits=1}
+  if(hits<2)return; // zweimal gleich gelesen = sicher
+  done=true;try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}stopScan();onCode(code)};
+ try{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('nocam');
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+  if(!document.body.contains(v)){stream.getTracks().forEach(t=>t.stop());return}
+  v.srcObject=stream;await v.play().catch(()=>{});txt.textContent='';
+  let raf=0,stopped=false;const tracks=()=>stream.getTracks().forEach(t=>t.stop());
+  if('BarcodeDetector' in window){
+   const bd=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']});
+   const loop=async()=>{if(stopped)return;try{const r=await bd.detect(v);if(r[0])found(r[0].rawValue)}catch(e){}raf=setTimeout(loop,120)};loop();
+   scanStop=()=>{stopped=true;clearTimeout(raf);tracks()};
+  }else{
+   const hints=new Map();hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.CODE_128]);hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
+   const reader=new ZXing.MultiFormatReader();reader.setHints(hints);
+   const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+   const loop=()=>{if(stopped)return;
+    if(v.videoWidth){const w=v.videoWidth,h=v.videoHeight,cw=Math.round(w*.8),ch=Math.round(h*.5);cv.width=cw;cv.height=ch;cx.drawImage(v,(w-cw)/2,(h-ch)/2,cw,ch,0,0,cw,ch);
+     try{const lum=new ZXing.HTMLCanvasElementLuminanceSource(cv);const res=reader.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(lum)));if(res)found(res.getText())}catch(e){}}
+    raf=setTimeout(loop,150)};loop();
+   scanStop=()=>{stopped=true;clearTimeout(raf);tracks()};
+  }
+ }catch(e){
+  if(txt)txt.textContent='Kamera nicht verfügbar';
+  const m=$('#scanMsg');if(m)m.textContent=(e&&e.name==='NotAllowedError')?'Kamera-Zugriff wurde nicht erlaubt. Erlaube ihn in den Einstellungen oder nutze unten Foto bzw. Nummer.':'Die Kamera lässt sich hier nicht starten – nutze unten Foto oder Nummer.';
+  const d=document.querySelector('#tabc details');if(d)d.open=true;
+ }
+}
+
+/* Produkt im Internet nachschlagen (Open Food Facts), wenn es noch nicht gespeichert ist */
+async function lookupOnline(code){
+ const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),8000);
+ try{
+  const r=await fetch('https://world.openfoodfacts.org/api/v2/product/'+encodeURIComponent(code)+'.json?fields=product_name,product_name_de,brands,nutriments,serving_quantity,quantity',{signal:ctl.signal});
+  if(!r.ok)return null;const j=await r.json();if(!j||j.status!==1||!j.product)return null;
+  const p=j.product,n=p.nutriments||{},num1=v=>v==null||v===''||isNaN(+v)?undefined:Math.round(+v*10)/10;
+  let kc=num1(n['energy-kcal_100g']);if(kc==null&&n.energy_100g!=null)kc=num1(n.energy_100g/4.184);
+  const nn={kcal:kc,protein:num1(n.proteins_100g),carbs:num1(n.carbohydrates_100g),fat:num1(n.fat_100g),sugar:num1(n.sugars_100g),fiber:num1(n.fiber_100g),satfat:num1(n['saturated-fat_100g']),salt:num1(n.salt_100g)};
+  for(const k in nn)if(nn[k]==null)delete nn[k];
+  const sv=num1(p.serving_quantity);
+  return{name:String(p.product_name_de||p.product_name||'').trim(),brand:String(p.brands||'').split(',')[0].trim(),code,basis:/\d\s*(ml|l|cl)\b/i.test(p.quantity||'')?'100ml':'100g',psize:sv&&sv>0&&sv<2000?sv:null,n:nn,complete:kc!=null};
+ }catch(e){return null}finally{clearTimeout(t)}
+}
+async function handleCode(code,meal){
  const f=foods().find(x=>x.code===code);
- if(f)portionSheet(f,{meal,back:()=>addSheet(meal,'scan')});
- else manualSheet({code,basis:'100g'},{meal,note:`Barcode ${esc(code)} ist noch nicht in deinen Lebensmitteln. Trag die Nährwerte einmal von der Packung ab – beim nächsten Scan ist das Produkt gespeichert.`});
+ if(f){portionSheet(f,{meal,back:()=>addSheet(meal,'scan')});return}
+ const m=$('#scanMsg');if(m)m.textContent='Barcode '+code+' erkannt – suche Produkt …';
+ const p=navigator.onLine===false?null:await lookupOnline(code);
+ if(p&&p.name&&p.complete){
+  const id='food-'+uid();const food={name:p.name,brand:p.brand,code,basis:p.basis,psize:p.psize,n:p.n,plabel:'',uses:0,last:Date.now()};
+  put(id,food);portionSheet({...food,_id:id},{meal,back:()=>addSheet(meal,'scan')});toast(p.name+' gefunden und gespeichert');return}
+ manualSheet({code,basis:'100g',name:p&&p.name||'',brand:p&&p.brand||'',n:p&&p.n||undefined},{meal,note:p&&p.name?`„${esc(p.name)}“ wurde gefunden, aber ohne vollständige Nährwerte. Ergänze sie bitte von der Packung – danach ist das Produkt gespeichert.`:navigator.onLine===false?`Barcode ${esc(code)} ist noch nicht gespeichert und du bist offline. Trag die Nährwerte einmal von der Packung ab – beim nächsten Scan ist das Produkt da.`:`Barcode ${esc(code)} ist in keiner Datenbank. Trag die Nährwerte einmal von der Packung ab – beim nächsten Scan ist das Produkt da.`});
 }
 
 let zx=null;
