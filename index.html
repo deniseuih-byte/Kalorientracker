@@ -28,7 +28,7 @@ input,select{font-size:16px;min-height:44px;border:1.5px solid var(--line);borde
 <body>
 
 <style>
-.hero{background:var(--h0);color:#fff;padding:max(12px,env(safe-area-inset-top)) 0 26px;transition:background .4s}
+.hero{background:var(--h0);color:#fff;padding:max(12px,env(safe-area-inset-top)) 0 34px;transition:background .4s}
 .hero.s1{background:var(--h1)}.hero.s2{background:var(--h2)}.hero.s3{background:var(--h3)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .top h1{font-size:22px}
@@ -36,10 +36,11 @@ input,select{font-size:16px;min-height:44px;border:1.5px solid var(--line);borde
 .ib:hover{background:rgba(255,255,255,.16)}
 .ib svg{width:22px;height:22px}
 .daynav{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:4px}
-.daynav button.d{font-weight:600;padding:0 14px;border-radius:22px;color:#fff}
+.daynav button.d{font-weight:600;padding:2px 16px;border-radius:22px;color:#fff;line-height:1.2;min-width:150px}
+.daynav button.d small{display:block;font-weight:500;font-size:12px;opacity:.85}
 .daynav button.d:hover{background:rgba(255,255,255,.16)}
 .ringrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;margin-top:10px}
-.ring{position:relative;width:min(56vw,230px);aspect-ratio:1}
+.ring{position:relative;width:min(50vw,210px);aspect-ratio:1}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .ring circle{fill:none;stroke-width:9;stroke-linecap:round}
 .ring .tr{stroke:rgba(255,255,255,.28)}
@@ -72,9 +73,11 @@ input,select{font-size:16px;min-height:44px;border:1.5px solid var(--line);borde
 </header>
 
 <style>
-.macros{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 18px;padding:18px 0 6px}
+.macros{display:grid;grid-template-columns:1fr;gap:12px 18px;padding:16px;margin:-18px 0 8px;background:var(--bg);border:1px solid var(--line);border-radius:20px;box-shadow:0 6px 20px rgba(0,0,0,.06);position:relative}
 .mac .h{display:flex;justify-content:space-between;gap:6px;font-size:14px}
 .mac .h b{font-weight:600}
+.mac .h span{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(min-width:560px){.macros{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .bar{height:10px;border-radius:6px;background:var(--card);margin:6px 0 3px;overflow:hidden}
 .bar i{display:block;height:100%;border-radius:6px;background:var(--leaf);transition:width .4s}
 .mac small{font-size:13px;font-weight:600}
@@ -82,31 +85,33 @@ input,select{font-size:16px;min-height:44px;border:1.5px solid var(--line);borde
 .mac.s3 .bar i{background:var(--red)}.mac.s3 small{color:var(--red)}
 .mac.s1 .bar i{background:var(--blue)}.mac.s1 small{color:var(--blue)}
 .mac.s2 .bar i{background:var(--leaf)}.mac.s2 small{color:var(--leaf)}
-.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px 0;position:sticky;top:0;background:var(--bg);z-index:5}
-.act{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:16px;background:var(--card);font-weight:600;font-size:14px}
+.acts{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:8px;padding:10px max(16px,calc((100% - 588px)/2)) max(10px,env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line)}
+body{padding-bottom:110px}
+.act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 4px;border-radius:16px;background:var(--card);font-weight:600;font-size:13px;line-height:1.2}
 .act svg{width:26px;height:26px}
-.act.main{background:var(--ink);color:var(--bg)}
+.act.main{background:var(--coral);color:#fff;font-size:14px}
 </style>
 <div class="wrap">
  <section class="macros" id="macros" aria-label="Nährwerte"></section>
  <nav class="acts" aria-label="Essen hinzufügen">
-  <button class="act main" data-go="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Barcode scannen</button>
-  <button class="act" data-go="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Lebensmittel suchen</button>
-  <button class="act" data-go="manual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Manuell eintragen</button>
+    <button class="act" data-go="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Suchen</button>
+  <button class="act main" data-go="scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>Scannen</button>
+  <button class="act" data-go="manual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Manuell</button>
  </nav>
 </div>
 
 <style>
-.meal{border-top:1.5px solid var(--line);padding:14px 0 10px}
+.meal{background:var(--card);border-radius:20px;padding:10px 14px 8px;margin:12px 0}
 .mh{display:flex;align-items:center;gap:6px}
-.mh h2{font-size:20px;flex:1}
+.mh h2{font-size:19px;flex:1}
+.mh .sub{display:block;font:500 12px/1.3 system-ui,sans-serif;color:var(--mut);margin-top:2px}
 .mh .k{color:var(--mut);font-size:14px;white-space:nowrap}
 .mh .ib{width:40px;height:40px;color:var(--mut)}
-.mh .ib:hover{background:var(--card)}
+.mh .ib:hover{background:var(--line)}
 .mh .add{background:var(--coral);color:#fff}
 .mh .add:hover{background:var(--coral);filter:brightness(1.08)}
-.ent{display:flex;width:100%;text-align:start;gap:10px;align-items:center;padding:8px 10px;margin:2px -10px;border-radius:12px;width:calc(100% + 20px)}
-.ent:hover{background:var(--card)}
+.ent{display:flex;width:100%;text-align:start;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);border-radius:0}
+.ent:hover{opacity:.75}
 .ent .n{flex:1}
 .ent .n b{display:block;font-weight:500}
 .ent .n small{color:var(--mut);font-size:13px}
@@ -121,7 +126,7 @@ footer{color:var(--mut);font-size:13px;text-align:center;padding:24px 16px 40px}
 <style>
 .ov{position:fixed;inset:0;background:rgba(20,12,8,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
 .ov.on{display:flex}
-.sh{background:var(--bg);width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:8px 18px 28px;animation:up .2s ease-out}
+.sh{background:var(--bg);width:100%;max-width:620px;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;border-radius:22px 22px 0 0;padding:8px 18px max(28px,calc(env(safe-area-inset-bottom) + 16px));animation:up .2s ease-out}
 @keyframes up{from{transform:translateY(30px);opacity:.4}}
 .shh{display:flex;align-items:center;gap:8px;position:sticky;top:-8px;background:var(--bg);padding:8px 0;z-index:2}
 .shh h3{font-size:22px;flex:1}
@@ -168,7 +173,7 @@ details{margin-top:12px}summary{cursor:pointer;font-weight:600;font-size:14px;mi
 .gl{display:grid;grid-template-columns:auto minmax(0,1fr) 110px;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .gl input[type=checkbox]{width:22px;height:22px;min-height:22px;accent-color:var(--coral)}
 .gl input:disabled{opacity:.45}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 8px 6px 16px;display:none;align-items:center;gap:10px;z-index:30;max-width:calc(100% - 32px);font-size:15px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 8px 6px 16px;display:none;align-items:center;gap:10px;z-index:30;max-width:calc(100% - 32px);font-size:15px}
 .toast.on{display:flex}
 .toast button{color:var(--sun);font-weight:600;padding:0 10px}
 </style>
@@ -194,7 +199,9 @@ const BASE=[
  ['egg','Ei','100g',60,{kcal:143,protein:12.6,carbs:0.7,fat:9.5,fiber:0,sugar:0.4,satfat:3.1,salt:0.4}],
  ['bread','Vollkornbrot','100g',50,{kcal:215,protein:7,carbs:39,fat:1.5,fiber:7.5,sugar:3,satfat:0.3,salt:1.1}],
  ['rice','Reis, gekocht','100g',150,{kcal:130,protein:2.7,carbs:28,fat:0.3,fiber:0.4,sugar:0,satfat:0.1,salt:0}],
- ['chick','Hühnerbrust, roh','100g',150,{kcal:110,protein:23.5,carbs:0,fat:1.5,fiber:0,sugar:0,satfat:0.4,salt:0.2}]
+ ['chick','Hühnerbrust, roh','100g',150,{kcal:110,protein:23.5,carbs:0,fat:1.5,fiber:0,sugar:0,satfat:0.4,salt:0.2}],
+ ['sweetraw','Süßkartoffel, roh','100g',150,{kcal:86,protein:1.6,carbs:20.1,fat:0.1,fiber:3,sugar:4.2,satfat:0,salt:0.1}],
+ ['sweetbaked','Süßkartoffel, gebacken (ohne Fett)','100g',150,{kcal:90,protein:2,carbs:20.7,fat:0.2,fiber:3.3,sugar:6.5,satfat:0,salt:0.1}]
 ].map(([id,name,basis,psize,n])=>({_id:'food-base-'+id,name,basis,psize,n,builtin:1,rw:1,uses:0,last:0}));
 const CH=[["m","Curly Fries large",581,7.5,69,28.9,0.9,8,2.9,4.4,222],["m","Chicken Cordon Bleu",587,25,50,31.4,8.6,3.2,6.7,3,273],["m","Curly Fries medium",435,5.6,51,21.6,0.7,6,2.2,3.3,166],["m","1955",581,30,38,34,13,1.1,12,2.2,267],["m","Crispy Veggie Honey Mustard",517,20,48,26.3,13,5,4.9,2.6,224],["m","Homestyle Premium Chicken Wrap",650,30,57,32.4,5.6,5,6.7,2.9,286],["m","Emmentaler Herzen",394,20,26,22.6,1.5,2.6,10,1.6,119],["m","Cornflakes Chicken Stripes 4 Stk.",427,28,30,21.4,1.5,1.5,3.1,2.5,188],["m","Big Rösti",774,36,52,45.9,5.5,4.4,14,3.4,272],["m","Hüttenburger Junior",378,16,27,22.7,5,0.3,8.1,1.5,123],["m","McCrispy Homestyle",611,29,51,31.9,7.6,2.9,6.3,3.2,282],["m","Cornflakes Chicken Stripes 2 Stk.",213,14,15,10.7,0.8,0.8,1.6,1.3,94],["m","Sharing Box",1494,90,109,76.1,5,6.6,17,7.2,586],["m","Karamell-Vanille Tasche",293,4.1,35,14.8,12,0.9,4.9,0,83],["m","Chicken Cheese Box SU",1462,83,105,77.3,5,7.7,25,6.2,517],["m","McToast Deluxe",217,11,27,6.9,2.9,1.4,3.3,1.1,91],["m","Preiselbeer Dip",53,0,13,0,13,0,0,0.0,25],["m","Big Mac Dip",65,0.3,3.8,5.3,2.6,0.4,0.4,0.3,25],["m","3er-Pack Spicy Dips",64,0.2,4.5,5,3.7,0.2,0.4,0.5,25],["m","Hafer-Zimt Cookie",344,3.8,50,13.6,30,2.1,5.2,0.4,80],["m","Germknödel Donut",276,4.5,30,14.7,12,2.5,4.5,0.4,70],["m","Laugenbrezel",280,7,37,11.1,2.3,2.4,6,1.4,79],["m","McMuffin Rösti Egg",489,19,45,24.9,2.6,4.9,6.5,2.6,210],["m","Backhendl Salat Deluxe",372,17,42,14.4,13,3.8,1.7,3.7,365],["m","McPops® Lotus Biscoff®",127,1.4,13,7.7,7.9,0.4,4.1,0.3,26],["m","Himbeer-Schoko Brownie",308,4.2,36,15.6,28,3.3,3.6,0.1,88],["m","Matcha-Strawberry Torte",330,4.4,32,20.6,21,0.7,13,0.2,137],["m","McFlurry Brezel",316,6.5,57,6.7,26,1,3.2,0.8,175],["m","Pumpkin Spice Latte Macchiato",166,4.6,26,4.9,26,0,3.2,0.2,302],["m","Iced Pumpkin Spice Latte",228,5.2,35,7.3,35,0,4.8,0.2,400],["m","Caramel Latte",192,6.8,25,7.2,25,0,4.7,0.3,400],["m","Carrot Cake",348,4.3,30,23.3,19,0.8,5,1.0,92],["m","Iced Latte Caramel",159,5.1,23,5.4,22,0,3.6,0.2,398],["m","Iced Latte Macchiato",96,4.9,7,5.2,7.2,0,3.4,0.2,300],["m","Strawberry Matcha Latte",337,8.4,58,7.5,58,2.2,4.8,0.3,401],["m","McSundae Cream Toffee",354,5,44,17.4,39,0,4.3,0.2,155],["m","Big Mac®",544,27,42,29,8.8,4,10,2.3,235],["m","Guacamole Salsa Beef Wrap",494,26,40,25,8.3,4.3,10,2.1,252],["m","Double Cheeseburger",457,27,31,24,7.9,2.5,12,2.4,179],["m","Dragonberry & Red Bull Energizer",214,0.3,52,0.2,45,0.5,0.1,0.3,404],["m","Red Bull Blueberry Energizer",188,0.1,46,0.1,45,1,0,0.3,400],["m","Bacon Hamburger Royal mit Käse",627,42,37,34,9.7,2.4,16,3.9,230],["m","Strawberry Melon Refresher",63,0.2,15,0.1,13,0.4,0,0,394],["m","Pink Dragonfruit & Sprite Zero",59,0.5,14,0.2,14,0.5,0.1,0.3,393],["m","Ginger Lemon Refresher",92,0,23,0,20,0,0,0.0,400],["m","Iced Matcha Strawberry",304,6.7,55,5.7,55,2.2,3.6,0.2,400],["m","Berry Blue & Sprite Zero Fizzer",92,0.1,22,0.1,15,1,0,0,400],["m","Fresh Beef Wrap",494,26,35,27,4.8,2.8,10,1.8,240],["m","Hamburger Royal TS",452,27,36,21,9.2,3,8.6,1.6,185],["m","Hamburger",258,13,29,9.4,6.8,2.3,3.7,1.1,106],["m","McFish",259,12,35,7.6,7.6,0.7,0.8,1.3,120],["m","Doppel Filet-o-Fish",448,23,41,21,5.2,0.8,4.4,2.1,191],["m","McCrispy",582,26,50,30.1,8.2,2.7,3.1,2.5,229],["m","Chicken McNuggets® (6 Stk.)",262,16,21,12,0.8,1,1.5,1.2,109],["m","Chickenburger",280,9.4,41,8.6,12,0.4,1.3,1.3,133],["m","Cheeseburger",306,16,30,13,7.3,2.3,6.1,1.6,121],["m","Guacamole Salsa Chicken Wrap",501,24,53,21,8.6,4.8,5,2.5,264],["m","McChicken",415,19,45,17,7.9,0.9,1.9,1.9,187],["m","Double Chickenburger",439,15,60,15,19,0.8,2.4,2.2,203],["m","Hamburger Royal mit Käse",547,33,38,29,10,3,14,2.6,213],["m","Honig Senf Sauce",57,0.4,6.2,3.2,5.2,0.5,0.2,1.0,25],["m","Filet-o-Fish",327,15,36,14,5.4,2.3,2.5,1.5,136],["m","Pommes (klein)",229,2.9,29,11,0.2,2.9,1.1,0.5,80],["m","Chicken McNuggets® (9 Stk.)",393,25,31,19,1.1,1.4,2.3,1.8,163],["m","Chicken McNuggets® (4 Stk.)",175,11,14,8.3,0.5,0.6,1,0.8,72],["m","Süßsauer Sauce",67,0.2,16,0,15,0.2,0,0.5,25],["m","Pommes (groß)",430,5.4,54,20,0.4,5.4,2,1,150],["m","Chicken McNuggets® (20 Stk.)",873,55,68,42,2.5,3.2,5.1,4.1,362],["m","Curry Sauce",47,0.3,10,0.4,9.6,0.4,0.1,0.3,25],["m","Fresh Chicken Wrap",435,23,45,17,3.4,3.2,4.4,1.6,227],["m","Pommes (mittel)",327,4.1,41,15,0.3,4.1,1.5,0.8,114],["m","Sour Cream Sauce",108,0.5,2.3,11,2.1,0.1,1.4,2.5,25],["m","Ketchup",34,0.4,7.8,0,5.4,0.5,0,0.6,25],["m","Mayonnaise",141,0.2,0.4,15,0.4,0,1.7,0.2,20],["m","McMuffin Fresh Chicken",335,14,35,15,3.5,2.4,4.5,1.6,157],["m","McMuffin Bacon and Egg",397,26,26,21,2.3,2.1,8.2,2.4,156],["m","McToast Bacon-Käse",230,9.6,28,8.6,2.9,1.6,3.8,1.6,70],["m","Hashbrown",141,1.7,17,7,0.3,2.1,0.6,0.9,64],["m","McMuffin Beef",347,19,26,18,2.7,1.9,7.6,1.6,123],["m","Barbecue Sauce",48,0.2,11,0.3,9.5,0,0,0.4,25],["m","McMuffin Beef and Egg",455,26,26,27,2.9,1.9,9.9,1.7,183],["m","Avocado & Egg Wrap",613,31,35,37.9,3.7,3.5,9.8,1.5,337],["m","McMuffin Cheese and Egg",283,16,25,13,2.2,1.8,5.1,1.1,129],["m","McMuffin Fresh Avocado",388,16,27,24,2.9,3.3,6.6,1.4,185],["m","McToast Käse",251,10,29,10,3.3,1.6,5.7,1.9,78],["m","Fruchtaufstrich Marille",57,0.1,14,0,14,0,0,0.0,25],["m","Wiener Frühstück",584,13,94,16,35,5.4,8.6,1.9,193],["m","Kornspitz",175,7.1,29,2.6,1.1,3.7,0.4,1.1,65],["m","Fruchtaufstrich Heidelbeer",57,0,14,0,14,0,0,0.0,25],["m","Honig",77,0.1,19,0,19,0,0,0,25],["m","Nougat Burger",195,5,31,5.3,9.4,1.3,1,0.5,59],["m","Fruchtaufstrich Erdbeer",58,0.2,14,0,14,0,0,0.0,26],["m","Semmel",165,5.9,32,1,1.4,1.6,0.2,0.9,63],["m","Eierspeis",288,22,1.2,22,0.6,0,6,0.5,176],["m","Crunchy Müsli",219,12,27,6.3,17,2.9,1.8,0.3,180],["m","McToast Schinken-Käse",212,9.3,28,6.7,2.8,1.6,3.2,1.7,74],["m","Crispy Veggie Burger",425,19,46,17.3,9.9,4.8,4.2,2.6,234],["m","Crispy Veggie Wrap",461,21,48,18.9,5.9,7,4.6,2.5,255],["m","Backhendl Salat",366,18,40,14.3,13,3.6,1.3,3.3,355],["m","Kräutercroûtons",67,1.4,9.8,2.3,0.6,0.5,0.2,0.2,15],["m","Crispy Veggie Salat Backhendl-Style",323,15,39,10.2,14,7.1,1.1,3.6,359],["m","Butter",111,0.1,0.1,12,0.1,0,8,0,15],["m","Guacamole Salsa Crispy Veggie Wrap",461,21,53,16.5,9.4,8.5,4.7,2.8,268],["m","Snack Salat",10,0.7,1.6,0.1,1.3,1.1,0,0.1,56],["m","Crispy Veggie Caesar Salat",316,20,25,13.5,4.3,5.9,4.6,1.8,243],["m","Kernöl Dressing",94,0.4,4.9,8.1,4,0.1,1.4,1.0,50],["m","Honig Senf Dressing",108,0.6,8.6,7.8,8.3,0.6,0.6,1.0,50],["m","Nutella",82,0.9,8.6,4.7,8.5,0.5,1.7,0.0,15],["m","Bio Fruchtpüree",62,0.6,13,0.5,11,1.9,0.1,0,100],["m","Caesar Dressing",152,1.2,4,14,3,0.2,1.4,0.9,50],["m","Karottensticks",22,0.6,3.6,0.1,3.3,2.1,0,0.1,65],["m","Vöslauer Junior",0,0,0,0,0,0,0,0,0],["m","Griechischer Salat",161,8.5,6,11,1.9,3.6,6.5,1.8,227],["m","Bio-Apfelsaft",96,0,24,0.2,23,0.2,0.2,0,200],["m","Chicken Caesar Salat",376,23,26,19,3.1,2.8,5,1.6,221],["m","Bio Apfel",73,0.4,16,0.5,14,2.7,0.1,0.0,130],["m","Capri-Sun Fruit Crush",41,0,10,0,10,0,0,0.0,205],["m","Hausdressing",41,0.4,2.3,3.4,1.5,0.2,0.3,0.5,30],["m","Balsamico Dressing",22,0,3.2,0.8,3.2,0.1,0.1,0.6,0],["m","Italienischer Salat",161,8.5,6,11,4.9,3.6,6.5,1.8,196],["m","Shake Banane",199,5.2,36,3.7,32,0,2.5,0.2,249],["m","McFlurry Oreo®",242,5.2,38,7.4,31,0.4,4.5,0.3,142],["m","Apfeltasche",228,2.3,28,12,9.2,1.5,2.8,0.3,80],["m","Rauch Direkt-Orangensaft",166,2.4,36,1.7,36,0,0.3,0.0,332],["m","Shake Vanille",196,5.1,36,3.7,33,0,2.5,0.2,251],["m","McSundae Karamell",286,4.7,53,6.1,38,0,4.1,0.3,154],["m","McSundae ohne Topping",141,3.6,23,3.7,21,0,2.5,0.1,103],["m","Shake Erdbeer",197,5.1,36,3.7,33,0,2.5,0.2,249],["m","McFlurry Schokodrops",356,6.1,55,12,51,1,8.1,0.2,166],["m","Mini-Schokodrops-Eis",226,4.3,35,7.4,32,0.5,4.9,0.1,118],["m","McSundae Schoko",278,5.5,45,8.2,42,1.3,6.4,0.4,151],["m","McFlurry Lotus Biscoff ®",340,6.5,54,11,40,0.4,5.9,0.5,172],["m","Caffè Latte",106,5.5,7.9,5.8,7.9,0,3.8,0.5,252],["m","Café – Verlängerter",0,0,0,0,0,0,0,0.0,0],["m","Espresso Macchiato",3,0.2,0.2,0.2,0.2,0,0.1,0.0,43],["m","Melange",106,5.5,7.9,5.8,7.9,0,3.8,0.5,252],["m","Cappuccino",112,5.8,8.4,6.2,8.4,0,4,0.6,267],["m","Schoko Donut",248,3.6,32,11,15,2.5,4.7,0.5,70],["m","Matcha Latte",189,6.7,25,6.6,24,1,4.3,0.2,300],["m","Espresso",0,0,0,0,0,0,0,0,0],["m","Latte Macchiato",112,5.8,8.4,6.1,8.4,0,4,0.6,249],["m","Caramel Latte Macchiato",205,5.1,34,5.4,26,0,3.6,0.5,256],["m","Eiskaffee",117,3,19,3.1,17,0,2.1,0.1,202],["m","Großer Brauner",27,1.4,2,1.5,2,0,1,0.1,300],["m","Iced Espresso",0,0,0,0,0,0,0,0,0],["m","TEE Green Tea Greetings",0,0,0,0,0,0,0,0.2,0],["m","White Chocolate",290,10.2,26,16.1,24.9,0,10.1,1,274],["m","TEE Vitalizing Herbs",0,0,0,0,0,0,0,0.2,0],["m","TEE English Breakfast",0,0,0,0,0,0,0,0,0],["m","Iced Matcha Latte",163,5.3,23,5.1,22,1,3.3,0.2,302],["m","Iced Chai Latte",247,7,37.6,8,25.8,0,5,0.7,313],["m","Oreo Frappé",447,9,58,20,49,0,12,0.8,349],["m","Dark Chocolate",277,10.5,31.3,11.4,29.8,0,7.4,0.9,301],["m","Chai Latte",290,8.7,43,9.1,30,0,6,0.9,290],["m","Iced Cappuccino",93,4.8,6.9,5.1,6.9,0,3.3,0.5,310],["m","TEE Wild Berry Wonder",0,0,0,0,0,0,0,0,0],["m","Profiteroles",271,2.9,23,18,15,0.5,14,0.1,92],["m","Erdbeer-Buttermilch Schnitte",287,4.1,39,12,30,0,4.7,0.3,150],["m","McPops® Strawberry",120,1.7,12,7.3,4.9,0.5,4.4,0.2,26],["m","Schoko Croissant",320,5.3,38,17,14,0,9,0.7,75],["m","Croissant Donut",411,5,35,27,8.8,1.4,14,0.6,80],["m","McPops® Stracciatella",120,1.7,12,7.3,4.9,0.5,4.4,0.2,26],["m","Croissant",183,3.6,21,9.1,3.6,1.1,6,0.5,55],["m","McPops® Chocolate",113,1.7,10,7.1,5.8,0.7,3.7,0.2,23],["m","Cheesecake",395,6.3,34,26,25,0,14,0.6,121],["m","Marzipantorte",365,6.1,40,19,30,2.1,8,0.2,119],["m","Schoko-Mousse Torte",441,6.8,37,30,26,0,17,0.3,142],["m","Schoko Kuchen",601,5.6,56,39,36,0,14,0.5,141],["m","Schoko Cookie",332,4,38.7,17.6,24.8,0,8.7,0.6,72],["m","Triple-Schoko Cookie",367,3.9,46,18,31,1.8,9.6,0.5,80],["m","Römerquelle® Mineralwasser prickelnd",0,0,0,0,0,0,0,0,0],["m","Sprite Zero®",3,0,0,0,0,0,0,0.1,300],["m","Lipton Ice Tea® Pfirsich",48,1,11,1,11,0,1,1,253],["m","Fanta Orange Zero",8,0,1,0,1,0,0,0,267],["m","Lipton Ice Tea® Green",38,2,4,2,10,0,1,0,253],["m","Red Bull Energy Drink",132,0,31,0,31,0,0,0.3,249],["m","Römerquelle® Mineralwasser still",0,0,0,0,0,0,0,0,0],["m","Coca-Cola Zero®",1,0,0,0,0,0,0,0.1,0],["m","Heidelbeer Muffin",389,5.3,40,23,21,0,2.9,0.5,130],["m","Coca-Cola®",106,0,26,0,26,0,0,0,247],["m","Kakao",211,8.7,23,8.9,21,1.8,6,0.4,251],["m","Verlängerter",0,0,0,0,0,0,0,0,0],["m","Almdudler",85,0,20,0,20,0,0,0.3,250],["m","Bio Tee",0,0,0,0,0,0,0,0,0],["b","Cheeseburger",303.5,15.4,31.5,12.6,6.8,null,5.4,1.7,116],["b","Toni Macaroni",1153,49,72,62,35,null,22,4.6,437],["b","Toni Macaroni Double",1337,76,73,83,57,null,32,4.6,471],["b","Hot Harry",894.5,44.8,50.2,56,13.6,null,17.3,3.2,339],["b","Rösti Lover Beef",964,37,66,60,9.9,null,22,5.6,375],["b","Rösti Lover Beef Double",962.9,43,69.6,55.8,18.3,null,19.6,2.8,429],["b","Rösti Lover Chicken",860.7,36.1,78.1,42.7,9.8,null,12.6,5.3,350],["b","Gitter Pommes",574.6,6.1,56.8,34.9,1.2,null,20.7,2.3,170],["b","Camembert Bites 5 Stk",298.0,11.5,21.0,18.1,2.3,null,8.7,1.7,0],["b","Camembert Bites 9 Stk",536.3,20.6,37.8,32.7,4.1,null,15.6,3.1,0],["b","WHOPPER®",600.3,28.5,46,32.9,11.2,null,12.9,2.2,274],["b","Double WHOPPER®",832.8,49,46.2,49.7,11.4,null,19.6,2.3,355],["b","Triple WHOPPER®",1124.2,71.7,51.7,68.5,12.3,null,26.0,2.7,456],["b","Whopper Jr.",327.9,13.3,31.8,16.4,7.1,null,5.6,1.3,142],["b","Bacon King",890,55.8,44.3,53.2,7.4,null,26,3.2,295],["b","Steakhouse Burger",762.9,32,58.6,43.8,14.3,null,15.6,2.2,269],["b","Big King",464.1,27.3,29.1,25.5,4.9,null,11.3,2.4,182],["b","Big King XXL",935.1,56,47.5,56.7,11.4,null,26.8,4,357],["b","X-tra long Chili Cheese",651.5,35.7,39.5,38.1,5.8,null,13.7,2.7,232],["b","Whopper Wrap",645.9,31.1,37.4,40.5,7.2,null,15.7,3.1,273],["b","Double Cheeseburger",433.3,25.9,32,22,7.5,null,10.3,2.3,159],["b","Hamburger",260.9,13,31.2,9.3,6.4,null,3.3,1.3,103],["b","Chicken King",530,17,43.4,31.8,5.7,null,6.2,2.2,183],["b","Double Long Chicken®",769,34,61,42,6.8,null,5.1,5,311],["b","Long Chicken®",572.5,19.6,47,33.2,4.6,null,2.3,3.1,209],["b","Double Crispy Chicken",721,28,54,43,5,null,10,3.4,258],["b","Crispy Chicken Wrap",502.9,17.5,48.3,25.8,6,null,7.5,2.3,208],["b","Chicken Nuggets 9 Stk.",435.3,21,35.2,22.9,2.1,null,6.9,2.4,171],["b","King Wings 9 Stk.",572.7,56.2,6.8,35.4,1.4,null,10.7,5.1,258],["b","Chicken Nugget Burger",392.7,12.2,44.9,18.1,7.9,null,3.3,2,144],["b","Plant-based Whopper",578,21.4,47.2,32,11.2,null,13.5,2.7,281],["b","Double Plant-based Long Chicken®",794.5,25.1,60.5,40.4,7.1,null,3.9,3.6,282],["b","Plant-based Long Chicken®",594.5,16.1,51.5,33.4,5.5,null,3.4,3.2,211],["b","Plant-based Long Curry Chicken",518.5,9.9,53.5,23.9,11.7,null,2.7,3.3,221],["b","Plant-based Nuggets 6 Stk.",243,7.9,21.5,12.9,0.9,null,0.9,1.2,108],["b","Plant-based Nuggets 9 Stk.",365,11.9,32.3,19.4,1.4,null,1.3,1.8,162],["b","Plant Based Nuggets 20 Stk.",810,26,72,43,3,null,3,4,360],["b","Plant-based Nugget Burger",339.8,8.5,39.8,15.1,6.1,null,1.5,1.8,137],["b","Plant-based Wrap",485.1,11.1,60.6,21.3,27.4,null,6,2.6,232],["b","Snack Salad",24.7,1.1,4.1,0.4,1.2,null,0.1,0.1,69],["b","BIO Apfel-Bananen-Quetschie",359.2,5.0,31.8,23.3,23.5,null,16.3,0.1,80],["b","King Pommes Regular",465.8,5.6,54.7,23.5,0.3,null,8.3,2,170],["b","King Pommes King Size",586.3,7.1,68.1,29.5,0.4,null,10.5,2.6,214],["b","Chicken Nuggets 6 Stk.",290.2,14,23.5,15.3,1.4,null,4.6,1.6,114],["b","Chicken Nuggets 20 Stk.",967.3,46.7,78.3,51,4.7,null,15.3,5.3,380],["b","King Wings 6 Stk.",381.8,37.5,4.5,23.6,0.9,null,7.1,3.4,172],["b","King Wings 20 Stk.",1272.7,125,15,78.7,3,null,23.7,11.3,573],["b","Chili Cheese Nuggets 5 Stk.",305,9,32.2,17,1.4,null,7.5,2,100],["b","Chili Cheese Nuggets 10 Stk.",610,18,64.4,34,2.8,null,15,4,200],["b","Chili Cheese Nuggets 20 Stk.",1220,36,128.8,68,5.6,null,30,8,400],["b","Onion Rings 6 Stk.",194.6,3.2,23,7.9,6.1,null,1.6,0.6,69],["b","Onion Rings 9 Stk.",291.9,4.8,34.5,11.8,9.2,null,2.4,0.9,104],["b","Onion Rings 12 Stk.",389.2,6.4,46,15.8,12.2,null,3.2,1.2,138],["b","King Fusion Zimt",415.2,6.7,56.9,18,46.9,null,7.8,0.7,173],["b","King Fusion made with KITKAT®",320.4,5.5,47.2,11.9,40,null,7.6,0.5,0],["b","King Fusion Smarties®",320.4,5.5,47.2,11.9,40,null,7.6,0.5,0],["b","King Fusion Lion®",320.4,5.5,47.2,11.9,40,null,7.6,0.5,0],["b","King Fusion Oreo",280.5,5.3,43.8,9.1,36.2,null,5.8,0.5,160],["b","King Sundae Chocolate",213.6,4.1,38.4,4.6,33.2,null,3.3,0.5,145],["b","King Sundae Caramel",239.4,4.2,40.2,6.8,36.2,null,4.8,0.5,150],["b","King Sundae Strawberry",183.2,4,34.4,3.3,31.6,null,2.2,0.2,156],["b","Eiswaffel",100.2,2.7,16.6,2.6,13.1,null,1.6,0.2,56],["b","Hot Blondie",418,7,45.5,22.9,36.3,null,14.8,0.1,130],["b","Hot Blondie mit Softeis",425.1,6.5,42.6,25.0,33.5,null,17.6,0.3,130],["b","Hot Brownie mit Eis",430.6,5.8,41.4,26.4,30.9,null,18.9,0.3,130],["b","Hot Brownie",437.6,6.2,44.9,25.3,33.3,null,19.5,0.2,140],["b","Belgische Waffel",271.8,3.4,32.3,14.1,15.5,null,7.4,0.6,60],["b","Donut",322.9,2.7,31.6,20.5,21.3,null,4.6,0.5,67],["b","Ketchup",17.3,0.2,4.1,0,4,null,0,0.3,17],["b","Mayo vegan",131.8,0.0,1.8,13.8,1,null,1,0.4,25],["b","Sour Cream",57.5,0.2,3.8,3.8,2.6,null,0.6,0,25],["b","Sweet & Sour",40.3,0.1,8,0.8,7,null,0.1,0.3,25],["b","Curry",38.8,0.1,9.3,0.3,8.3,null,0,0.3,25],["b","BBQ",45,0.2,10,0.3,8.8,null,0,0.5,25]];
 const BR={m:"McDonald's",b:'Burger King'};
@@ -203,7 +210,8 @@ const nz=s=>String(s||'').toLowerCase().replace(/[^a-z0-9äöüß]+/g,'');
 const OFF=JSON.parse(document.getElementById('offdata').textContent).map(([code,name,brand,kcal,protein,carbs,fat,sugar,fiber,satfat,salt,sv,ml])=>{const n={kcal,protein,carbs,fat,sugar,fiber,satfat,salt};for(const k in n)if(n[k]==null)delete n[k];return{_id:'food-off-'+code,code:String(code),name:String(name),brand:String(brand||''),basis:ml?'100ml':'100g',psize:sv||null,n,builtin:1,off:1,uses:0,last:0}});
 
 const $=s=>document.querySelector(s);
-const num=v=>{const x=parseFloat(String(v??'').replace(',','.'));return isFinite(x)?x:0};
+const num=v=>{let t=String(v??'').replace(/[\s\u00a0\u202f']/g,'');if(t.includes(',')&&t.includes('.'))t=t.replace(/\./g,'');else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');const x=parseFloat(t.replace(',','.'));return isFinite(x)?x:0};
+const fin=(n,d=2)=>(+n||0).toLocaleString('de-AT',{maximumFractionDigits:d,useGrouping:false});
 const fmt=(n,d=0)=>(+n||0).toLocaleString('de-AT',{maximumFractionDigits:d});
 const fd=n=>fmt(n,n<10?1:0);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -242,7 +250,8 @@ function render(){
  d.entries.forEach(e=>{for(const k in e.n)tot[k]=(tot[k]||0)+e.n[k]});
  const t=dkey(new Date()),y=new Date(cur);
  const diff=Math.round((new Date(dkey(cur))-new Date(t))/864e5);
- $('#today').textContent=diff===0?'Heute':diff===-1?'Gestern':diff===1?'Morgen':cur.toLocaleDateString('de-AT',{weekday:'short',day:'numeric',month:'long'});
+ const dl=cur.toLocaleDateString('de-AT',{weekday:'short',day:'numeric',month:'long'});
+ $('#today').innerHTML=(diff===0?'Heute':diff===-1?'Gestern':diff===1?'Morgen':esc(dl))+(diff>=-1&&diff<=1?`<small>${esc(dl)}</small>`:`<small>Zurück zu heute</small>`);
  const g=s.goals.kcal,left=g-tot.kcal;
  $('#eaten').textContent=fmt(tot.kcal);$('#goal').textContent=fmt(g);
  $('#left').textContent=fmt(Math.abs(left));
@@ -255,10 +264,11 @@ function render(){
   return `<div class="mac ${st}"><div class="h"><b>${n.l}</b><span>${fd(v)} / ${fmt(goal)} ${n.u}</span></div><div class="bar"><i style="width:${goal?Math.min(100,v/goal*100):0}%"></i></div><small>${txt}</small></div>`}).join('');
  $('#meals').innerHTML=s.meals.map(m=>{
   const es=d.entries.filter(e=>e.meal===m.id),k=es.reduce((a,e)=>a+(e.n.kcal||0),0);
-  return `<section class="meal"><div class="mh"><h2>${esc(m.name)}</h2><span class="k">${fmt(k)} kcal</span>
+  const mp=es.reduce((a,e)=>{a.p+=e.n.protein||0;a.c+=e.n.carbs||0;a.f+=e.n.fat||0;return a},{p:0,c:0,f:0});
+  return `<section class="meal"><div class="mh"><h2>${esc(m.name)}${es.length?`<span class="sub">E ${fd(mp.p)} g · K ${fd(mp.c)} g · F ${fd(mp.f)} g</span>`:''}</h2><span class="k"><b>${fmt(k)}</b> kcal</span>
   <button class="ib" data-ren="${m.id}" aria-label="${esc(m.name)} umbenennen">${ICON.edit}</button>
   <button class="ib add" data-add="${m.id}" aria-label="Zu ${esc(m.name)} hinzufügen">${ICON.plus}</button></div>
-  ${es.length?es.map(e=>`<button class="ent" data-ent="${e.id}"><span class="n"><b>${esc(e.name)}</b><small>${amtLabel(e.amount,e.basis)}${e.n.protein!=null?' · E '+fd(e.n.protein)+' g · K '+fd(e.n.carbs||0)+' g · F '+fd(e.n.fat||0)+' g':''}</small></span><span class="c">${fmt(e.n.kcal||0)} kcal</span></button>`).join(''):'<p class="empty">Noch nichts eingetragen.</p>'}</section>`}).join('');
+  ${es.length?es.map(e=>`<button class="ent" data-ent="${e.id}"><span class="n"><b>${esc(e.name)}</b><small>${amtLabel(e.amount,e.basis)}${e.n.protein!=null?' · E '+fd(e.n.protein)+' g · K '+fd(e.n.carbs||0)+' g · F '+fd(e.n.fat||0)+' g':''}</small></span><span class="c">${fmt(e.n.kcal||0)} kcal</span></button>`).join(''):'<p class="empty">Noch nichts – tipp auf + zum Hinzufügen.</p>'}</section>`}).join('');
 }
 
 /* ---------- Dialoge ---------- */
@@ -289,13 +299,14 @@ function addSheet(meal,tab){
    const t=q.value.trim().toLowerCase(),all=foods();
    const tn=nz(t),hit=f=>!tn||nz(f.name+' '+(f.brand||'')+' '+(f.code||'')).includes(tn);
    const row=f=>`<button class="li" data-f="${esc(f._id)}"><span class="n">${esc(f.name)}<small>${f.brand?esc(f.brand)+' · ':''}${f.basis==='portion'?'pro Portion':'pro 100 '+unitOf(f.basis)}${f.rw?' · Richtwert':''}</small></span><span class="c">${fmt(f.n.kcal)} kcal</span></button>`;
+   const rank=f=>{const n=nz(f.name);return n.startsWith(tn)?0:n.includes(tn)?1:2},byRank=(a,b)=>rank(a)-rank(b)||a.name.length-b.name.length;
    const mine=all.filter(f=>!f.builtin&&hit(f)).sort((a,b)=>(b.uses||0)-(a.uses||0)||(b.last||0)-(a.last||0));
-   const bas=all.filter(f=>f.builtin&&f.rw&&hit(f)),chain=tn?all.filter(f=>f.builtin&&!f.rw&&!f.off&&hit(f)):[],offr=tn?all.filter(f=>f.builtin&&f.off&&hit(f)):[];
+   const bas=all.filter(f=>f.builtin&&f.rw&&hit(f)),chain=tn?all.filter(f=>f.builtin&&!f.rw&&!f.off&&hit(f)):[],offr=tn?all.filter(f=>f.builtin&&f.off&&hit(f)).sort(byRank):[];chain.sort(byRank);
    let h='';
    if(mine.length)h+=`<p class="sec-t">${t?'Meine Lebensmittel':'Häufig verwendet'}</p>`+mine.slice(0,t?50:15).map(row).join('');
+   if(bas.length)h+=`<p class="sec-t">Grundlebensmittel (Richtwerte pro 100 g/ml)</p>`+bas.sort(byRank).map(row).join('');
    if(offr.length)h+=`<p class="sec-t">Supermarkt &amp; Drogerie</p>`+offr.slice(0,60).map(row).join('');
    if(chain.length)h+=`<p class="sec-t">McDonald's &amp; Burger King</p>`+chain.slice(0,60).map(row).join('');
-   if(bas.length)h+=`<p class="sec-t">Grundlebensmittel (Richtwerte pro 100 g/ml)</p>`+bas.map(row).join('');
    if(!tn)h+=`<p class="hint" style="margin-top:12px">Tipp: Such nach einem Produkt oder einer Marke, zum Beispiel „Milka“, „dmBio“, „Big Mac“ oder „Whopper“.</p>`;
    if(!h)h=`<p class="empty" style="margin-top:14px">Nichts gefunden. </p>`;
    h+=`<button class="btn sec" id="toMan">„${esc(q.value.trim()||'Neues Lebensmittel')}“ manuell anlegen</button>`;
@@ -402,17 +413,17 @@ function portionSheet(src,{meal,entry,back}){
  const chips=basis==='portion'?[[0.5,'½ Portion'],[1,'1 Portion'],[2,'2 Portionen']]:[...(src.psize&&src.psize!==100?[[src.psize,`1 Portion (${fmt(src.psize)} ${u})`]]:[]),[50,'50 '+u],[100,'100 '+u],[150,'150 '+u],[200,'200 '+u]];
  open(esc(src.name),`${src.brand?`<p class="hint" style="margin-top:-4px">${esc(src.brand)}</p>`:''}
   <p class="hint">Nährwerte ${basis==='portion'?'pro Portion'+(src.plabel?' ('+esc(src.plabel)+')':''):'pro 100 '+u}${src.rw?' · Richtwerte':''} – sie passen sich der Menge automatisch an.</p>
-  <label class="f" for="amt">Menge</label><div class="row"><input id="amt" inputmode="decimal" value="${fmt(amt,2)}"><span class="unit">${basis==='portion'?'Portion(en)':u}</span></div>
+  <label class="f" for="amt">Menge</label><div class="row"><input id="amt" inputmode="decimal" value="${fin(amt)}"><span class="unit">${basis==='portion'?'Portion(en)':u}</span></div>
   <div class="chips">${chips.map(([v,l])=>`<button class="chip" data-v="${v}">${l}</button>`).join('')}</div>
   <div class="prev" id="pv"></div>
   ${mealSel(entry?entry.meal:meal)}
   <button class="btn" id="ok">${entry?'Speichern':'Hinzufügen'}</button>
   ${!entry&&!src.builtin?`<button class="btn sec" id="editF">Lebensmittel bearbeiten</button>`:''}
   ${entry?`<button class="btn del" id="del">Eintrag löschen</button>`:''}`,back);
- const inp=$('#amt'),draw=()=>{amt=num(inp.value);const n=calc(src.n,basis,amt);
+ const inp=$('#amt');inp.onfocus=()=>inp.select();const draw=()=>{amt=num(inp.value);const n=calc(src.n,basis,amt);
   $('#pv').innerHTML=active().map(x=>`<div><b>${n[x.k]!=null?(x.k==='kcal'?fmt(n[x.k]):fd(n[x.k])):'–'}</b><span>${x.l}${x.k==='kcal'?'':' (g)'}</span></div>`).join('');
   sh.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',+c.dataset.v===amt))};
- inp.oninput=draw;sh.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{inp.value=fmt(+c.dataset.v,2);draw()});draw();
+ inp.oninput=draw;sh.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{inp.value=fin(+c.dataset.v);draw()});draw();
  $('#ok').onclick=()=>{
   if(!(amt>0)){inp.focus();return}
   const d=day(),m=$('#meal').value,prevD=JSON.parse(JSON.stringify(d));
@@ -431,7 +442,7 @@ function manualSheet(pre,opt){open(opt.editFood?'Lebensmittel bearbeiten':'Manue
 function manualForm(c,pre,{meal,note,editFood}){
  let basis=pre.basis||'portion';
  const n=pre.n||{},act=active(),rest=NUT.filter(x=>!act.includes(x));
- const nf=x=>`<div><label class="f" for="n-${x.k}">${x.l}${x.k==='kcal'?' *':''}</label><div class="row"><input id="n-${x.k}" inputmode="decimal" value="${n[x.k]!=null?fmt(n[x.k],2):''}" placeholder="0"><span class="unit">${x.u}</span></div></div>`;
+ const nf=x=>`<div><label class="f" for="n-${x.k}">${x.l}${x.k==='kcal'?' *':''}</label><div class="row"><input id="n-${x.k}" inputmode="decimal" value="${n[x.k]!=null?fin(n[x.k]):''}" placeholder="0"><span class="unit">${x.u}</span></div></div>`;
  c.innerHTML=`${note?`<p class="note">${note}</p>`:''}
  <label class="f" for="fn">Name *</label><input id="fn" value="${esc(pre.name||'')}" placeholder="z. B. Spaghetti Bolognese">
  <label class="f" for="fb">Marke (optional)</label><input id="fb" value="${esc(pre.brand||'')}">
@@ -450,11 +461,11 @@ function manualForm(c,pre,{meal,note,editFood}){
   const u=unitOf(b);
   c.querySelector('#psz').innerHTML=b==='portion'
    ?`<label class="f" for="pl">Portionsgröße</label><input id="pl" value="${esc(pre.plabel||'')}" placeholder="z. B. 1 Teller (350 g)">`
-   :`<label class="f" for="ps">Übliche Portion</label><div class="row"><input id="ps" inputmode="decimal" value="${pre.psize?fmt(pre.psize,1):''}" placeholder="z. B. 125"><span class="unit">${u}</span></div>`;
+   :`<label class="f" for="ps">Übliche Portion</label><div class="row"><input id="ps" inputmode="decimal" value="${pre.psize?fin(pre.psize,1):''}" placeholder="z. B. 125"><span class="unit">${u}</span></div>`;
   const eat=c.querySelector('#eat');
   if(eat)eat.innerHTML=b==='portion'
    ?`<label class="f" for="am">Wie viele Portionen hast du gegessen?</label><div class="row"><input id="am" inputmode="decimal" value="1"><span class="unit">Portion(en)</span></div>`
-   :`<label class="f" for="am">Gegessene Menge</label><div class="row"><input id="am" inputmode="decimal" value="${pre.psize?fmt(pre.psize,1):'100'}"><span class="unit">${u}</span></div>`;
+   :`<label class="f" for="am">Gegessene Menge</label><div class="row"><input id="am" inputmode="decimal" value="${pre.psize?fin(pre.psize,1):'100'}"><span class="unit">${u}</span></div>`;
   const ps=c.querySelector('#ps'),am=c.querySelector('#am');if(ps&&am)ps.oninput=()=>{if(num(ps.value))am.value=ps.value};
  };
  c.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>setB(x.dataset.b));setB(basis);
@@ -482,7 +493,7 @@ function manualForm(c,pre,{meal,note,editFood}){
 function goalsSheet(){
  const s=settings();
  open('Meine Tagesziele',`<p class="hint">Trag ein, wie viel du pro Tag aufnehmen möchtest. Weitere Nährwerte kannst du mit dem Häkchen dazunehmen.</p>
- ${NUT.map(n=>`<div class="gl"><input type="checkbox" id="on-${n.k}" ${n.core||s.on.includes(n.k)?'checked':''} ${n.core?'disabled':''} aria-label="${n.l} anzeigen"><label for="g-${n.k}">${n.l}</label><div class="row"><input id="g-${n.k}" inputmode="decimal" value="${fmt(s.goals[n.k],1)}"><span class="unit">${n.u}</span></div></div>`).join('')}
+ ${NUT.map(n=>`<div class="gl"><input type="checkbox" id="on-${n.k}" ${n.core||s.on.includes(n.k)?'checked':''} ${n.core?'disabled':''} aria-label="${n.l} anzeigen"><label for="g-${n.k}">${n.l}</label><div class="row"><input id="g-${n.k}" inputmode="decimal" value="${fin(s.goals[n.k],1)}"><span class="unit">${n.u}</span></div></div>`).join('')}
  <p class="sec-t">Mahlzeiten</p>
  ${s.meals.map(m=>`<label class="f" for="m-${m.id}" style="font-weight:500;color:var(--mut)">Name</label><input id="m-${m.id}" value="${esc(m.name)}">`).join('')}
  <button class="btn" id="gs">Speichern</button>`);
@@ -507,6 +518,8 @@ $('#tundo').onclick=()=>{if(undoD){put(undoId,{entries:undoD.entries});undoD=nul
 
 /* Ereignisse */
 $('#goalsBtn').onclick=goalsSheet;
+let shownDay=dkey(new Date());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;const t=dkey(new Date());if(t!==shownDay){if(dkey(cur)===shownDay){cur=new Date();cur.setHours(12,0,0,0)}shownDay=t;render()}});
 $('#prev').onclick=()=>{cur.setDate(cur.getDate()-1);render()};
 $('#next').onclick=()=>{cur.setDate(cur.getDate()+1);render()};
 $('#today').onclick=()=>{cur=new Date();cur.setHours(12,0,0,0);render()};
@@ -515,7 +528,7 @@ $('#meals').addEventListener('click',e=>{
  const a=e.target.closest('[data-add]'),r=e.target.closest('[data-ren]'),en=e.target.closest('[data-ent]');
  if(a)addSheet(a.dataset.add,'search');
  else if(r)renameSheet(r.dataset.ren);
- else if(en){const x=day().entries.find(i=>i.id===en.dataset.ent);if(x)portionSheet({name:x.name,basis:x.basis,n:x.base,_id:x.food},{entry:x})}
+ else if(en){const x=day().entries.find(i=>i.id===en.dataset.ent);if(x){const f=x.food&&foods().find(z=>z._id===x.food);portionSheet({name:x.name,brand:f&&f.brand,basis:x.basis,n:x.base,_id:x.food,psize:f&&f.psize,plabel:f&&f.plabel,rw:f&&f.rw},{entry:x})}}
 });
 
 /* Sicherung */
