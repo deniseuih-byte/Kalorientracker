@@ -216,7 +216,12 @@ const ICON={edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 /* ---------- Speicher (nur auf diesem Gerät) ---------- */
 let docs={},lsOk=true;
 try{docs=JSON.parse(localStorage.getItem('kt1:docs'))||{}}catch(e){lsOk=false}
-const lsSave=()=>{try{localStorage.setItem('kt1:docs',JSON.stringify(docs))}catch(e){lsOk=false;status()}};
+/* Zweiter Speicher (IndexedDB) als Absicherung, falls der Browser den ersten leert */
+const IDB={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{try{const r=indexedDB.open('kalorientracker',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))},
+ async get(){const d=await this.open();return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get('docs');q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})},
+ async set(v){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,'docs');t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}};
+let idbT=0;
+const lsSave=()=>{docs._saved=Date.now();try{localStorage.setItem('kt1:docs',JSON.stringify(docs))}catch(e){lsOk=false;status()}clearTimeout(idbT);idbT=setTimeout(()=>{IDB.set(JSON.parse(JSON.stringify(docs))).catch(()=>{})},300)};
 function put(id,d){if(d){d._id=id;docs[id]=d}else delete docs[id];lsSave()}
 function status(){$('#status').innerHTML=(lsOk?'Gespeichert nur auf diesem Gerät – funktioniert auch ohne Internet.':'Achtung: Hier kann nicht gespeichert werden. Einträge gehen beim Schließen verloren.')+'<br><button class="lnk" id="bkBtn">Sicherung erstellen / wiederherstellen</button>';$('#bkBtn').onclick=backupSheet}
 const settings=()=>{const s=docs.settings||{};return{...DEF,...s,goals:{...DEF.goals,...(s.goals||{})},meals:s.meals||DEF.meals,on:s.on||[]}};
@@ -531,6 +536,9 @@ function backupSheet(){
  $('#bkUp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j||j.app!=='kalorientracker'||typeof j.docs!=='object')throw 0;docs=j.docs;lsSave();close();render();toast('Sicherung wiederhergestellt')}catch(err){$('#bkMsg').textContent='Das ist keine gültige Sicherungsdatei.'}};
 }
 render();status();
+/* Daten dauerhaft halten: Browser um bleibenden Speicher bitten und aus dem Zweitspeicher wiederherstellen */
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
+IDB.get().then(b=>{if(b&&typeof b==='object'&&(b._saved||0)>(docs._saved||0)){docs=b;try{localStorage.setItem('kt1:docs',JSON.stringify(docs))}catch(e){}render()}else if(Object.keys(docs).length)IDB.set(JSON.parse(JSON.stringify(docs))).catch(()=>{})}).catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
