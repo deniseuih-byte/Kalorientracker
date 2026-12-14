@@ -56,7 +56,7 @@ input,select{font-size:16px;min-height:44px;border:1.5px solid var(--line);borde
  <div class="wrap">
   <div class="top">
    <h1>Mein Tag</h1>
-   <span style="display:flex;gap:2px"><button class="ib" id="histBtn" aria-label="Verlauf der letzten Tage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg></button><button class="ib" id="goalsBtn" aria-label="Ziele einstellen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></button></span>
+   <span style="display:flex;gap:2px"><button class="ib" id="libBtn" aria-label="Meine Lebensmittel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4v16H5zM10 4h4v16h-4z"/><path d="M15.5 5.2l3.8-1 3.2 15.3-3.8 1z"/></svg></button><button class="ib" id="histBtn" aria-label="Verlauf der letzten Tage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg></button><button class="ib" id="goalsBtn" aria-label="Ziele einstellen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></button></span>
   </div>
   <div class="daynav">
    <button class="ib" id="prev" aria-label="Vorheriger Tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -319,7 +319,7 @@ function addSheet(meal,tab){
    const mine=all.filter(f=>!f.builtin&&hit(f)).sort((a,b)=>(b.uses||0)-(a.uses||0)||(b.last||0)-(a.last||0));
    const bas=all.filter(f=>f.builtin&&f.rw&&hit(f)),chain=tn?all.filter(f=>f.builtin&&!f.rw&&!f.off&&hit(f)):[],offr=tn?all.filter(f=>f.builtin&&f.off&&hit(f)).sort(byRank):[];chain.sort(byRank);
    let h='';
-   if(mine.length)h+=`<p class="sec-t">${t?'Meine Lebensmittel':'Häufig verwendet'}</p>`+mine.slice(0,t?50:15).map(row).join('');
+   if(mine.length)h+=`<p class="sec-t">Meine Lebensmittel${t?'':' ('+mine.length+')'}</p>`+mine.slice(0,t?80:400).map(row).join('');
    if(bas.length)h+=`<p class="sec-t">Grundlebensmittel (Richtwerte pro 100 g/ml)</p>`+bas.sort(byRank).map(row).join('');
    if(offr.length)h+=`<p class="sec-t">Supermarkt &amp; Drogerie</p>`+offr.slice(0,60).map(row).join('');
    if(chain.length)h+=`<p class="sec-t">McDonald's &amp; Burger King</p>`+chain.slice(0,60).map(row).join('');
@@ -454,8 +454,8 @@ function portionSheet(src,{meal,entry,back}){
 }
 
 /* Manuell eintragen */
-function manualSheet(pre,opt){open(opt.editFood?'Lebensmittel bearbeiten':'Manuell eintragen','<div id="mf"></div>');manualForm($('#mf'),pre,opt)}
-function manualForm(c,pre,{meal,note,editFood}){
+function manualSheet(pre,opt){open(opt.isNew?'Neues Lebensmittel':opt.editFood?'Lebensmittel bearbeiten':'Manuell eintragen','<div id="mf"></div>',opt.back);manualForm($('#mf'),pre,opt)}
+function manualForm(c,pre,{meal,note,editFood,isNew,back}){
  let basis=pre.basis||'portion';
  const n=pre.n||{},act=active(),rest=NUT.filter(x=>!act.includes(x));
  const nf=x=>`<div><label class="f" for="n-${x.k}">${x.l}${x.k==='kcal'?' *':''}</label><div class="row"><input id="n-${x.k}" inputmode="decimal" value="${n[x.k]!=null?fin(n[x.k]):''}" placeholder="0"><span class="unit">${x.u}</span></div></div>`;
@@ -472,7 +472,7 @@ function manualForm(c,pre,{meal,note,editFood}){
  <label class="chk"><input type="checkbox" id="keep" checked> In „Meine Lebensmittel“ speichern</label>`}
  <p class="hint" id="err" style="color:var(--over)"></p>
  <button class="btn" id="save">${editFood?'Speichern':'Hinzufügen'}</button>
- ${editFood?`<button class="btn del" id="delF">Aus meinen Lebensmitteln löschen</button>`:''}`;
+ ${editFood&&!isNew?`<button class="btn del" id="delF">Aus meinen Lebensmitteln löschen</button>`:''}`;
  const setB=b=>{basis=b;c.querySelectorAll('[data-b]').forEach(x=>x.classList.toggle('on',x.dataset.b===b));
   const u=unitOf(b);
   c.querySelector('#psz').innerHTML=b==='portion'
@@ -494,7 +494,7 @@ function manualForm(c,pre,{meal,note,editFood}){
   const food={name,brand:c.querySelector('#fb').value.trim(),code:c.querySelector('#fc').value.replace(/\D/g,''),basis,n:nn,
    psize:basis==='portion'?null:num(c.querySelector('#ps').value)||null,plabel:basis==='portion'?c.querySelector('#pl').value.trim():'',
    uses:pre.uses||0,last:Date.now()};
-  if(editFood){put(pre._id&&!pre.builtin?pre._id:id,food);close();render();toast(name+' gespeichert');return}
+  if(editFood){put(pre._id&&!pre.builtin?pre._id:id,food);if(back)back();else close();render();toast(name+' gespeichert');return}
   const amt=num(c.querySelector('#am').value);if(!(amt>0)){c.querySelector('#err').textContent='Bitte eine Menge angeben.';return}
   const keep=c.querySelector('#keep').checked;
   if(keep){food.uses++;put(id,food)}
@@ -502,7 +502,7 @@ function manualForm(c,pre,{meal,note,editFood}){
   d.entries.push({id:uid(),meal:c.querySelector('#meal').value,food:keep?id:null,name,amount:amt,basis,base:nn,n:calc(nn,basis,amt),ts:Date.now()});
   saveDay(d);close();render();toast(name+' hinzugefügt',prevD);
  };
- if(c.querySelector('#delF'))c.querySelector('#delF').onclick=()=>{put(pre._id,null);close();render();toast(pre.name+' gelöscht')};
+ if(c.querySelector('#delF'))c.querySelector('#delF').onclick=()=>{const ok=c.querySelector('#delF');if(!ok.dataset.sure){ok.dataset.sure=1;ok.textContent='Wirklich löschen? Nochmal tippen';return}put(pre._id,null);if(back)back();else close();render();toast(pre.name+' gelöscht')};
 }
 
 /* Ziele */
@@ -535,6 +535,20 @@ $('#tundo').onclick=()=>{if(undoD){put(undoId,{entries:undoD.entries});undoD=nul
 /* Ereignisse */
 $('#goalsBtn').onclick=goalsSheet;
 $('#histBtn').onclick=histSheet;
+$('#libBtn').onclick=()=>libSheet('');
+/* Bibliothek: alle gescannten und selbst angelegten Lebensmittel */
+function libSheet(q){
+ open('Meine Lebensmittel',`<p class="hint">Hier ist alles gespeichert, was du gescannt oder selbst angelegt hast. Es bleibt dauerhaft auf diesem Handy.</p>
+ <input id="lq" type="search" placeholder="In meinen Lebensmitteln suchen" value="${esc(q)}" autocomplete="off"><div class="list" id="lres"></div>
+ <button class="btn" id="lnew">Neues Lebensmittel anlegen</button>`);
+ const lq=$('#lq'),draw=()=>{const tn=nz(lq.value.trim()),tv=variants(tn);
+  const mine=foods().filter(f=>!f.builtin&&(!tn||tv.some(x=>nz(f.name+' '+(f.brand||'')+' '+(f.code||'')).includes(x)))).sort((a,b)=>a.name.localeCompare(b.name,'de'));
+  $('#lres').innerHTML=mine.length?`<p class="sec-t">${mine.length} ${mine.length===1?'Lebensmittel':'Lebensmittel'}</p>`+mine.map(f=>`<button class="li" data-lf="${esc(f._id)}"><span class="n">${esc(f.name)}<small>${f.brand?esc(f.brand)+' · ':''}${f.basis==='portion'?'pro Portion':'pro 100 '+unitOf(f.basis)}${f.code?' · Barcode '+esc(f.code):''}</small></span><span class="c">${fmt(f.n.kcal)} kcal</span></button>`).join(''):'<p class="empty" style="margin-top:12px">Noch nichts gespeichert. Gescannte und manuell angelegte Lebensmittel landen automatisch hier.</p>';
+  $('#lres').querySelectorAll('[data-lf]').forEach(b=>b.onclick=()=>{const f=foods().find(x=>x._id===b.dataset.lf);if(f)manualSheet(f,{editFood:true,back:()=>libSheet(lq.value)})});
+ };
+ lq.oninput=draw;draw();
+ $('#lnew').onclick=()=>manualSheet({basis:'100g'},{editFood:true,isNew:true,back:()=>libSheet('')});
+}
 /* Verlauf: alle gespeicherten Tage */
 function histSheet(){
  const s=settings(),g=s.goals,today=dkey(new Date());
