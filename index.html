@@ -245,7 +245,12 @@ const IDB={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{try{c
  async set(v){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,'docs');t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}};
 let idbT=0;
 const lsSave=()=>{docs._saved=Date.now();try{localStorage.setItem('kt1:docs',JSON.stringify(docs))}catch(e){lsOk=false;status()}clearTimeout(idbT);idbT=setTimeout(()=>{IDB.set(JSON.parse(JSON.stringify(docs))).catch(()=>{})},300)};
-function put(id,d){if(d){d._id=id;docs[id]=d}else delete docs[id];lsSave()}
+function put(id,d){if(d){d._id=id;docs[id]=d}else delete docs[id];lsSave();if(id==='settings'&&d)keepSettings(d)}
+/* Ziele & Einstellungen zusätzlich extra sichern (eigener Speicherplatz + Cookie), damit sie nie verloren gehen */
+function keepSettings(d){const j=JSON.stringify({goals:d.goals,on:d.on,meals:d.meals});try{localStorage.setItem('kt1:settings',j)}catch(e){}try{document.cookie='kt_settings='+encodeURIComponent(j)+';max-age=34560000;path=/;SameSite=Lax'}catch(e){}}
+function savedSettings(){try{const a=localStorage.getItem('kt1:settings');if(a)return JSON.parse(a)}catch(e){}try{const m=document.cookie.match(/(?:^|; )kt_settings=([^;]*)/);if(m)return JSON.parse(decodeURIComponent(m[1]))}catch(e){}return null}
+if(!docs.settings){const b=savedSettings();if(b&&b.goals){docs.settings={_id:'settings',...b};try{localStorage.setItem('kt1:docs',JSON.stringify(docs))}catch(e){}}}
+else keepSettings(docs.settings);
 function status(){$('#status').innerHTML=(lsOk?'Gespeichert nur auf diesem Gerät – funktioniert auch ohne Internet.':'Achtung: Hier kann nicht gespeichert werden. Einträge gehen beim Schließen verloren.')+'<br><button class="lnk" id="bkBtn">Sicherung erstellen / wiederherstellen</button>';$('#bkBtn').onclick=backupSheet}
 const settings=()=>{const s=docs.settings||{};return{...DEF,...s,goals:{...DEF.goals,...(s.goals||{})},meals:s.meals||DEF.meals,on:s.on||[]}};
 const active=()=>{const on=settings().on;return NUT.filter(n=>n.core||on.includes(n.k))};
@@ -508,7 +513,7 @@ function manualForm(c,pre,{meal,note,editFood,isNew,back}){
 /* Ziele */
 function goalsSheet(){
  const s=settings();
- open('Meine Tagesziele',`<p class="hint">Trag ein, wie viel du pro Tag aufnehmen möchtest. Weitere Nährwerte kannst du mit dem Häkchen dazunehmen.</p>
+ open('Meine Tagesziele',`<p class="hint">Trag ein, wie viel du pro Tag aufnehmen möchtest. Deine Ziele bleiben gespeichert und gelten jeden Tag, bis du sie hier änderst. Weitere Nährwerte kannst du mit dem Häkchen dazunehmen.</p>
  ${NUT.map(n=>`<div class="gl"><input type="checkbox" id="on-${n.k}" ${n.core||s.on.includes(n.k)?'checked':''} ${n.core?'disabled':''} aria-label="${n.l} anzeigen"><label for="g-${n.k}">${n.l}</label><div class="row"><input id="g-${n.k}" inputmode="decimal" value="${fin(s.goals[n.k],1)}"><span class="unit">${n.u}</span></div></div>`).join('')}
  <p class="sec-t">Mahlzeiten</p>
  ${s.meals.map(m=>`<label class="f" for="m-${m.id}" style="font-weight:500;color:var(--mut)">Name</label><input id="m-${m.id}" value="${esc(m.name)}">`).join('')}
@@ -599,7 +604,7 @@ function backupSheet(){
 render();status();
 /* Daten dauerhaft halten: Browser um bleibenden Speicher bitten und aus dem Zweitspeicher wiederherstellen */
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
-IDB.get().then(b=>{if(b&&typeof b==='object'&&(b._saved||0)>(docs._saved||0)){docs=b;try{localStorage.setItem('kt1:docs',JSON.stringify(docs))}catch(e){}render()}else if(Object.keys(docs).length)IDB.set(JSON.parse(JSON.stringify(docs))).catch(()=>{})}).catch(()=>{});
+IDB.get().then(b=>{if(b&&typeof b==='object'&&(b._saved||0)>(docs._saved||0)){if(!b.settings&&docs.settings)b.settings=docs.settings;docs=b;if(docs.settings)keepSettings(docs.settings);try{localStorage.setItem('kt1:docs',JSON.stringify(docs))}catch(e){}render()}else if(Object.keys(docs).length)IDB.set(JSON.parse(JSON.stringify(docs))).catch(()=>{})}).catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
