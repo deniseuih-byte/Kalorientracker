@@ -56,7 +56,7 @@ input,select{font-size:16px;min-height:44px;border:1.5px solid var(--line);borde
  <div class="wrap">
   <div class="top">
    <h1>Mein Tag</h1>
-   <button class="ib" id="goalsBtn" aria-label="Ziele einstellen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></button>
+   <span style="display:flex;gap:2px"><button class="ib" id="histBtn" aria-label="Verlauf der letzten Tage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg></button><button class="ib" id="goalsBtn" aria-label="Ziele einstellen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></button></span>
   </div>
   <div class="daynav">
    <button class="ib" id="prev" aria-label="Vorheriger Tag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -154,6 +154,8 @@ label.f{display:block;font-size:14px;font-weight:600;margin:12px 0 5px}
 .li:hover{background:var(--card)}
 .li .n{flex:1}.li .n small{display:block;color:var(--mut);font-size:13px}
 .li .c{font-size:14px;color:var(--mut);white-space:nowrap}
+.li .c b{color:var(--ink);font-size:16px}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--orange)}.dot.s1{background:var(--blue)}.dot.s2{background:var(--leaf)}.dot.s3{background:var(--red)}
 .sec-t{font-size:13px;font-weight:600;color:var(--mut);margin:16px 0 2px}
 .scan{display:flex;flex-direction:column;align-items:center;gap:8px;border:2px dashed var(--line);border-radius:18px;padding:26px 14px;text-align:center;cursor:pointer}
 .scan:hover{border-color:var(--coral)}
@@ -288,6 +290,7 @@ function render(){
 const ov=$('#ov'),sh=$('#sh');
 function open(title,html,back){
  stopScan();
+ const tEl=document.getElementById('toast');if(tEl)tEl.classList.remove('on');
  sh.innerHTML=`<div class="shh">${back?`<button class="ib" id="back" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>`:''}<h3>${title}</h3><button class="ib" id="close" aria-label="Schließen">${ICON.x}</button></div>${html}`;
  ov.classList.add('on');sh.scrollTop=0;
  $('#close').onclick=close;if(back)$('#back').onclick=back;
@@ -531,6 +534,24 @@ $('#tundo').onclick=()=>{if(undoD){put(undoId,{entries:undoD.entries});undoD=nul
 
 /* Ereignisse */
 $('#goalsBtn').onclick=goalsSheet;
+$('#histBtn').onclick=histSheet;
+/* Verlauf: alle gespeicherten Tage */
+function histSheet(){
+ const s=settings(),g=s.goals,today=dkey(new Date());
+ const keys=Object.keys(docs).filter(k=>/^day-\d{4}-\d{2}-\d{2}$/.test(k)&&docs[k]&&docs[k].entries&&docs[k].entries.length).sort().reverse();
+ const sum=d=>d.entries.reduce((a,e)=>{for(const k of ['kcal','protein','carbs','fat'])a[k]+=e.n[k]||0;return a},{kcal:0,protein:0,carbs:0,fat:0});
+ const parse=k=>{const[y,m,d]=k.slice(4).split('-').map(Number);return new Date(y,m-1,d,12)};
+ const last7=keys.filter(k=>{const diff=(parse('day-'+today)-parse(k))/864e5;return diff>=0&&diff<7});
+ let avg='';
+ if(last7.length){const t=last7.map(k=>sum(docs[k])).reduce((a,x)=>{for(const k in a)a[k]+=x[k];return a},{kcal:0,protein:0,carbs:0,fat:0});const n=last7.length;
+  avg=`<div class="note" style="background:var(--card)"><b>Ø letzte 7 Tage</b> <span class="hint">(${n} ${n===1?'Tag':'Tage'} mit Einträgen)</span><br><b style="font-size:20px">${fmt(t.kcal/n)} kcal</b> <span class="hint">· Ziel ${fmt(g.kcal)}</span><br><span class="hint">E ${fd(t.protein/n)} g · K ${fd(t.carbs/n)} g · F ${fd(t.fat/n)} g</span></div>`}
+ const rows=keys.map(k=>{const d=parse(k),t=sum(docs[k]),st=g.kcal>0&&t.kcal>g.kcal*1.05?'s3':g.kcal>0&&t.kcal>=g.kcal?'s2':t.kcal>0?'s1':'s0';
+  const diff=Math.round((parse('day-'+today)-d)/864e5),lbl=diff===0?'Heute':diff===1?'Gestern':d.toLocaleDateString('de-AT',{weekday:'long'});
+  return `<button class="li" data-day="${k}"><span class="dot ${st}"></span><span class="n">${lbl} · ${d.toLocaleDateString('de-AT',{day:'numeric',month:'long',year:d.getFullYear()!==new Date().getFullYear()?'numeric':undefined})}<small>${docs[k].entries.length} ${docs[k].entries.length===1?'Eintrag':'Einträge'} · E ${fd(t.protein)} g · K ${fd(t.carbs)} g · F ${fd(t.fat)} g</small></span><span class="c"><b>${fmt(t.kcal)}</b> kcal</span></button>`}).join('');
+ open('Verlauf',`${avg}${rows?`<div class="list">${rows}</div>`:'<p class="empty" style="margin-top:12px">Noch keine Einträge gespeichert.</p>'}
+ <p class="hint" style="margin-top:14px">Alle Tage bleiben gespeichert. Tipp auf einen Tag, um ihn anzusehen oder zu bearbeiten.</p>`);
+ sh.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>{cur=parse(b.dataset.day);close();render();window.scrollTo(0,0)});
+}
 let shownDay=dkey(new Date());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;const t=dkey(new Date());if(t!==shownDay){if(dkey(cur)===shownDay){cur=new Date();cur.setHours(12,0,0,0)}shownDay=t;render()}});
 $('#prev').onclick=()=>{cur.setDate(cur.getDate()-1);render()};
