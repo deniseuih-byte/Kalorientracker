@@ -244,20 +244,42 @@ const IDB={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{try{c
  async get(){const d=await this.open();return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get('docs');q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})},
  async set(v){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,'docs');t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}};
 let idbT=0;
-const lsSave=()=>{docs._saved=Date.now();try{localStorage.setItem('kt1:docs',JSON.stringify(docs))}catch(e){lsOk=false;status()}clearTimeout(idbT);idbT=setTimeout(()=>{IDB.set(JSON.parse(JSON.stringify(docs))).catch(()=>{})},300)};
-function put(id,d){if(d){d._id=id;docs[id]=d}else delete docs[id];lsSave();if(id==='settings'&&d)keepSettings(d)}
+const lsSave=()=>{docs._saved=Date.now();try{localStorage.setItem('kt1:docs',JSON.stringify(docs))}catch(e){lsOk=false;status()}clearTimeout(idbT);idbT=setTimeout(()=>{IDB.set(JSON.parse(JSON.stringify(docs))).catch(()=>{})},300);try{cloud.later()}catch(e){}};
+function put(id,d){const t=Date.now();if(d){d._id=id;d._t=t;docs[id]=d}else docs[id]={_id:id,_del:1,_t:t};lsSave();if(id==='settings'&&d)keepSettings(d);cloud.later()}
 /* Ziele & Einstellungen zusätzlich extra sichern (eigener Speicherplatz + Cookie), damit sie nie verloren gehen */
 function keepSettings(d){const j=JSON.stringify({goals:d.goals,on:d.on,meals:d.meals});try{localStorage.setItem('kt1:settings',j)}catch(e){}try{document.cookie='kt_settings='+encodeURIComponent(j)+';max-age=34560000;path=/;SameSite=Lax'}catch(e){}}
 function savedSettings(){try{const a=localStorage.getItem('kt1:settings');if(a)return JSON.parse(a)}catch(e){}try{const m=document.cookie.match(/(?:^|; )kt_settings=([^;]*)/);if(m)return JSON.parse(decodeURIComponent(m[1]))}catch(e){}return null}
 if(!docs.settings){const b=savedSettings();if(b&&b.goals){docs.settings={_id:'settings',...b};try{localStorage.setItem('kt1:docs',JSON.stringify(docs))}catch(e){}}}
 else keepSettings(docs.settings);
-function status(){$('#status').innerHTML=(lsOk?'Gespeichert nur auf diesem Gerät – funktioniert auch ohne Internet.':'Achtung: Hier kann nicht gespeichert werden. Einträge gehen beim Schließen verloren.')+'<br><button class="lnk" id="bkBtn">Sicherung erstellen / wiederherstellen</button>';$('#bkBtn').onclick=backupSheet}
-const settings=()=>{const s=docs.settings||{};return{...DEF,...s,goals:{...DEF.goals,...(s.goals||{})},meals:s.meals||DEF.meals,on:s.on||[]}};
+function status(){let last=0;try{last=+localStorage.getItem('kt1:synced')||0}catch(e){}const when=last?new Date(last).toLocaleString('de-AT',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'';const c=typeof cloud!=='undefined'&&cloud.state==='ok'?'☁️ Automatisch gesichert'+(when?' ('+when+')':''):(when?'☁️ Zuletzt gesichert '+when+' – wird nachgeholt, sobald du Internet hast':'☁️ Wird automatisch gesichert, sobald du Internet hast');$('#status').innerHTML=(lsOk?'Funktioniert auch ohne Internet.':'Achtung: Hier kann nicht gespeichert werden.')+'<br>'+c+'<br><button class="lnk" id="bkBtn">Sicherung &amp; Wiederherstellungs-Code</button>';$('#bkBtn').onclick=backupSheet}
+/* ---------- Automatische Cloud-Sicherung ---------- */
+const cloud={
+ code(){let c='';try{c=localStorage.getItem('kt1:sync')||''}catch(e){}if(!c){const m=document.cookie.match(/(?:^|; )kt_sync=([a-z0-9]+)/);if(m)c=m[1]}
+  if(!c){const a=new Uint8Array(16);crypto.getRandomValues(a);c=[...a].map(x=>x.toString(16).padStart(2,'0')).join('')}this.setCode(c,true);return c},
+ setCode(c,quiet){try{localStorage.setItem('kt1:sync',c)}catch(e){}try{document.cookie='kt_sync='+c+';max-age=34560000;path=/;SameSite=Lax'}catch(e){}},
+ pretty(c){return c.toUpperCase().match(/.{1,4}/g).join('-')},
+ state:'',t:0,busy:false,dirty:false,
+ ok(){return location.protocol==='https:'||location.hostname==='localhost'},
+ later(){this.dirty=true;clearTimeout(this.t);this.t=setTimeout(()=>this.push(),1500)},
+ merge(remote){if(!remote||typeof remote!=='object')return false;let changed=false;
+  for(const k in remote){if(k==='_saved')continue;const r=remote[k],l=docs[k];if(!r||typeof r!=='object')continue;
+   if(!l||(r._t||0)>(l._t||0)){docs[k]=r;changed=true}}
+  return changed},
+ async pull(){if(!this.ok()||navigator.onLine===false)return;try{const r=await fetch('/api/sync?k='+this.code(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();
+  if(this.merge(j)){try{localStorage.setItem('kt1:docs',JSON.stringify(docs))}catch(e){}IDB.set(JSON.parse(JSON.stringify(docs))).catch(()=>{});if(docs.settings&&!docs.settings._del)keepSettings(docs.settings);render()}
+  this.dirty=true;await this.push()}catch(e){this.mark('offline')}},
+ async push(){if(!this.ok()||!this.dirty)return;if(navigator.onLine===false){this.mark('offline');return}if(this.busy){this.later();return}this.busy=true;this.dirty=false;
+  try{const r=await fetch('/api/sync?k='+this.code(),{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(docs)});if(!r.ok)throw 0;this.mark('ok')}catch(e){this.dirty=true;this.mark('offline')}finally{this.busy=false}},
+ mark(s){this.state=s;try{localStorage.setItem('kt1:synced',s==='ok'?String(Date.now()):localStorage.getItem('kt1:synced')||'')}catch(e){}if(typeof status==='function')status()}
+};
+window.addEventListener('online',()=>{cloud.dirty=true;cloud.push()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cloud.pull();else cloud.push()});
+const settings=()=>{const s=docs.settings&&!docs.settings._del?docs.settings:{};return{...DEF,...s,goals:{...DEF.goals,...(s.goals||{})},meals:s.meals||DEF.meals,on:s.on||[]}};
 const active=()=>{const on=settings().on;return NUT.filter(n=>n.core||on.includes(n.k))};
-const foods=()=>{const m={};BASE.forEach(f=>m[f._id]=f);OFF.forEach(f=>m[f._id]=f);Object.values(docs).forEach(d=>{if(d._id&&d._id.startsWith('food-'))m[d._id]=d});return Object.values(m)};
+const foods=()=>{const m={};BASE.forEach(f=>m[f._id]=f);OFF.forEach(f=>m[f._id]=f);Object.values(docs).forEach(d=>{if(d&&d._id&&d._id.startsWith('food-')){if(d._del)delete m[d._id];else m[d._id]=d}});return Object.values(m)};
 let cur=new Date();cur.setHours(12,0,0,0);
 const dayId=()=>'day-'+dkey(cur);
-const day=()=>docs[dayId()]||{entries:[]};
+const day=()=>{const d=docs[dayId()];return d&&!d._del&&d.entries?d:{entries:[]}};
 const saveDay=d=>put(dayId(),{entries:d.entries});
 const unitOf=b=>b==='100ml'?'ml':b==='portion'?'Portion':'g';
 const calc=(n,basis,amt)=>{const f=basis==='portion'?amt:amt/100,o={};for(const k in n)if(n[k]!==''&&n[k]!=null)o[k]=n[k]*f;return o};
@@ -586,7 +608,14 @@ $('#meals').addEventListener('click',e=>{
 
 /* Sicherung */
 function backupSheet(){
- open('Sicherung',`<p class="hint">Deine Einträge liegen nur auf diesem Gerät. Wenn du Browserdaten löschst oder das Handy wechselst, sind sie weg – mach deshalb ab und zu eine Sicherung.</p>
+ open('Sicherung',`<p class="hint">Alles – Einträge, Ziele und deine Lebensmittel – wird <b>automatisch</b> online gesichert, sobald du Internet hast. Du musst nichts tun.</p>
+ <div class="note" style="background:var(--card)"><b>Dein Wiederherstellungs-Code</b><br><span style="font:600 18px/1.4 ui-monospace,Menlo,monospace;letter-spacing:.5px;user-select:all">${cloud.pretty(cloud.code())}</span><br><span class="hint">Mach einen Screenshot oder speichere ihn in deinen Notizen. Mit diesem Code holst du alles auf ein neues Handy zurück. Gib ihn niemandem – wer ihn kennt, kann deine Daten sehen.</span></div>
+ <button class="btn sec" id="cpCode">Code kopieren</button>
+ <details><summary>Neues Handy? Code eingeben</summary>
+ <p class="hint">Gib den Code von deinem alten Handy ein. Deine Daten werden dann hierher geholt und mit diesem Handy zusammengeführt.</p>
+ <input id="newCode" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters">
+ <button class="btn" id="useCode">Daten holen</button></details>
+ <p class="sec-t">Zusätzlich als Datei</p>
  <button class="btn" id="bkDl">Sicherung herunterladen</button>
  <label class="btn sec" style="display:flex;align-items:center;justify-content:center;cursor:pointer">Sicherung wiederherstellen<input type="file" id="bkUp" accept=".json,application/json" style="display:none"></label>
  <p class="hint" id="bkMsg"></p>
@@ -595,6 +624,8 @@ function backupSheet(){
  <button class="btn sec" id="bkCp">Sicherung als Text kopieren</button>
  <textarea id="bkTx" rows="4" style="width:100%;margin-top:10px;font:14px system-ui;border:1.5px solid var(--line);border-radius:12px;padding:8px;background:var(--bg);color:var(--ink)" placeholder="Gesicherten Text hier einfügen"></textarea>
  <button class="btn sec" id="bkIn">Text wiederherstellen</button></details>`);
+ $('#cpCode').onclick=async()=>{try{await navigator.clipboard.writeText(cloud.pretty(cloud.code()));$('#bkMsg').textContent='Code kopiert.'}catch(e){$('#bkMsg').textContent='Bitte den Code oben markieren und kopieren.'}};
+ $('#useCode').onclick=async()=>{const c=$('#newCode').value.toLowerCase().replace(/[^a-z0-9]/g,'');if(!/^[a-f0-9]{32}$/.test(c)){$('#bkMsg').textContent='Der Code hat 32 Zeichen (Buchstaben a–f und Zahlen). Bitte prüfen.';return}$('#bkMsg').textContent='Daten werden geholt …';cloud.setCode(c);await cloud.pull();if(cloud.state==='ok'){close();render();toast('Daten geholt – alles ist wieder da')}else $('#bkMsg').textContent='Das hat nicht geklappt. Bist du online?'};
  const restore=t=>{try{const j=JSON.parse(t);if(!j||j.app!=='kalorientracker'||typeof j.docs!=='object')throw 0;docs=j.docs;lsSave();close();render();toast('Sicherung wiederhergestellt')}catch(err){$('#bkMsg').textContent='Das ist keine gültige Sicherung.'}};
  $('#bkCp').onclick=async()=>{const t=JSON.stringify({app:'kalorientracker',v:1,docs});try{await navigator.clipboard.writeText(t);$('#bkMsg').textContent='Kopiert – jetzt in deinen Notizen einfügen.'}catch(e){$('#bkTx').value=t;$('#bkTx').select();$('#bkMsg').textContent='Text unten markiert – bitte selbst kopieren.'}};
  $('#bkIn').onclick=()=>restore($('#bkTx').value);
@@ -605,6 +636,7 @@ render();status();
 /* Daten dauerhaft halten: Browser um bleibenden Speicher bitten und aus dem Zweitspeicher wiederherstellen */
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 IDB.get().then(b=>{if(b&&typeof b==='object'&&(b._saved||0)>(docs._saved||0)){if(!b.settings&&docs.settings)b.settings=docs.settings;docs=b;if(docs.settings)keepSettings(docs.settings);try{localStorage.setItem('kt1:docs',JSON.stringify(docs))}catch(e){}render()}else if(Object.keys(docs).length)IDB.set(JSON.parse(JSON.stringify(docs))).catch(()=>{})}).catch(()=>{});
+cloud.pull();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
