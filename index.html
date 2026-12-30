@@ -247,13 +247,27 @@ const IDB={db:null,open(){return this.db||(this.db=new Promise((res,rej)=>{try{c
  async set(v){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,'docs');t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}};
 let idbT=0;
 const lsSave=()=>{docs._saved=Date.now();try{localStorage.setItem('kt1:docs',JSON.stringify(docs))}catch(e){lsOk=false;status()}clearTimeout(idbT);idbT=setTimeout(()=>{IDB.set(JSON.parse(JSON.stringify(docs))).catch(()=>{})},300);try{cloud.later()}catch(e){}};
-function put(id,d){const t=Date.now();if(d){d._id=id;d._t=t;docs[id]=d}else docs[id]={_id:id,_del:1,_t:t};lsSave();if(id==='settings'&&d)keepSettings(d);cloud.later()}
+function put(id,d){const t=Date.now();if(d){d._id=id;d._t=t;docs[id]=d}else docs[id]={_id:id,_del:1,_t:t};lsSave();if(id==='settings'&&d)keepSettings(d);cloud.later();if(d&&id.startsWith('food-')&&!d.basefood&&!/^food-(base|m|b|k|sp|off|c)-/.test(id)&&d.shareable!==false)try{community.share(d)}catch(e){}}
 /* Ziele & Einstellungen zusätzlich extra sichern (eigener Speicherplatz + Cookie), damit sie nie verloren gehen */
 function keepSettings(d){const j=JSON.stringify({goals:d.goals,on:d.on,meals:d.meals});try{localStorage.setItem('kt1:settings',j)}catch(e){}try{document.cookie='kt_settings='+encodeURIComponent(j)+';max-age=34560000;path=/;SameSite=Lax'}catch(e){}}
 function savedSettings(){try{const a=localStorage.getItem('kt1:settings');if(a)return JSON.parse(a)}catch(e){}try{const m=document.cookie.match(/(?:^|; )kt_settings=([^;]*)/);if(m)return JSON.parse(decodeURIComponent(m[1]))}catch(e){}return null}
 if(!docs.settings){const b=savedSettings();if(b&&b.goals){docs.settings={_id:'settings',...b};try{localStorage.setItem('kt1:docs',JSON.stringify(docs))}catch(e){}}}
 else keepSettings(docs.settings);
 function status(){let last=0;try{last=+localStorage.getItem('kt1:synced')||0}catch(e){}const when=last?new Date(last).toLocaleString('de-AT',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'';const c=typeof cloud!=='undefined'&&cloud.state==='ok'?'☁️ Automatisch gesichert'+(when?' ('+when+')':''):(when?'☁️ Zuletzt gesichert '+when+' – wird nachgeholt, sobald du Internet hast':'☁️ Wird automatisch gesichert, sobald du Internet hast');$('#status').innerHTML=(lsOk?'Funktioniert auch ohne Internet.':'Achtung: Hier kann nicht gespeichert werden.')+'<br>'+c+'<br><button class="lnk" id="bkBtn">Sicherung &amp; Wiederherstellungs-Code</button>';$('#bkBtn').onclick=backupSheet}
+/* ---------- Gemeinsame Bibliothek ---------- */
+let COMM=[];
+const community={
+ on(){try{return localStorage.getItem('kt1:share')!=='0'}catch(e){return true}},
+ setOn(v){try{localStorage.setItem('kt1:share',v?'1':'0')}catch(e){}},
+ load(obj){COMM=Object.entries(obj||{}).map(([k,f])=>({_id:'food-c-'+k,name:String(f.name||''),brand:String(f.brand||''),code:String(f.code||''),basis:['100g','100ml','portion'].includes(f.basis)?f.basis:'100g',psize:f.psize||null,plabel:String(f.plabel||''),n:f.n&&typeof f.n==='object'?f.n:{},builtin:1,off:1,comm:1,uses:0,last:0})).filter(f=>f.name&&f.n.kcal!=null)},
+ async pull(){try{const c=localStorage.getItem('kt1:comm');if(c&&!COMM.length)this.load(JSON.parse(c))}catch(e){}
+  if(!cloud.ok()||navigator.onLine===false)return;try{const r=await fetch('/api/community',{cache:'no-store'});if(!r.ok)return;const t=await r.text();try{localStorage.setItem('kt1:comm',t)}catch(e){}this.load(JSON.parse(t));const q=document.getElementById('q');if(q)q.dispatchEvent(new Event('input'))}catch(e){}},
+ share(f){if(!this.on()||!cloud.ok()||!f||!f.name||!f.n||f.n.kcal==null)return;
+  const item={name:f.name,brand:f.brand||'',code:f.code||'',basis:f.basis,n:f.n,psize:f.psize||null,plabel:f.plabel||''};
+  let q=[];try{q=JSON.parse(localStorage.getItem('kt1:shareq')||'[]')}catch(e){}q.push(item);try{localStorage.setItem('kt1:shareq',JSON.stringify(q.slice(-200)))}catch(e){}this.flush()},
+ async flush(){if(navigator.onLine===false)return;let q=[];try{q=JSON.parse(localStorage.getItem('kt1:shareq')||'[]')}catch(e){}if(!q.length)return;
+  try{const r=await fetch('/api/community',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(q.slice(0,50))});if(r.ok){try{localStorage.setItem('kt1:shareq',JSON.stringify(q.slice(50)))}catch(e){}}}catch(e){}}
+};
 /* ---------- Automatische Cloud-Sicherung ---------- */
 const cloud={
  code(){let c='';try{c=localStorage.getItem('kt1:sync')||''}catch(e){}if(!c){const m=document.cookie.match(/(?:^|; )kt_sync=([a-z0-9]+)/);if(m)c=m[1]}
@@ -274,11 +288,11 @@ const cloud={
   try{const r=await fetch('/api/sync?k='+this.code(),{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(docs)});if(!r.ok)throw 0;this.mark('ok')}catch(e){this.dirty=true;this.mark('offline')}finally{this.busy=false}},
  mark(s){this.state=s;try{localStorage.setItem('kt1:synced',s==='ok'?String(Date.now()):localStorage.getItem('kt1:synced')||'')}catch(e){}if(typeof status==='function')status()}
 };
-window.addEventListener('online',()=>{cloud.dirty=true;cloud.push()});
+window.addEventListener('online',()=>{cloud.dirty=true;cloud.push();try{community.flush()}catch(e){}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')cloud.pull();else cloud.push()});
 const settings=()=>{const s=docs.settings&&!docs.settings._del?docs.settings:{};return{...DEF,...s,goals:{...DEF.goals,...(s.goals||{})},meals:s.meals||DEF.meals,on:s.on||[]}};
 const active=()=>{const on=settings().on;return NUT.filter(n=>n.core||on.includes(n.k))};
-const foods=()=>{const m={};BASE.forEach(f=>m[f._id]=f);OFF.forEach(f=>m[f._id]=f);Object.values(docs).forEach(d=>{if(d&&d._id&&d._id.startsWith('food-')){if(d._del)delete m[d._id];else m[d._id]=d}});return Object.values(m)};
+const foods=()=>{const m={};BASE.forEach(f=>m[f._id]=f);COMM.forEach(f=>m[f._id]=f);OFF.forEach(f=>m[f._id]=f);Object.values(docs).forEach(d=>{if(d&&d._id&&d._id.startsWith('food-')){if(d._del)delete m[d._id];else m[d._id]=d}});return Object.values(m)};
 let cur=new Date();cur.setHours(12,0,0,0);
 const dayId=()=>'day-'+dkey(cur);
 const day=()=>{const d=docs[dayId()];return d&&!d._del&&d.entries?d:{entries:[]}};
@@ -342,16 +356,18 @@ function addSheet(meal,tab){
   c.innerHTML=`<input id="q" type="search" placeholder="z. B. Haferflocken, Joghurt …" autocomplete="off" aria-label="Lebensmittel suchen"><div class="list" id="res"></div>`;
   const q=$('#q'),draw=()=>{
    const t=q.value.trim().toLowerCase(),all=foods();
-   const tn=nz(t),tv=variants(tn),hit=f=>{if(!tn)return true;const h=nz(f.name+' '+(f.brand||'')+' '+(f.code||''));return tv.some(x=>h.includes(x))};
-   const row=f=>`<button class="li" data-f="${esc(f._id)}"><span class="n">${esc(f.name)}<small>${f.brand?esc(f.brand)+' · ':''}${f.basis==='portion'?'pro Portion':'pro 100 '+unitOf(f.basis)}${f.rw?' · Richtwert':''}</small></span><span class="c">${fmt(f.n.kcal)} kcal</span></button>`;
+   const tn=nz(t),tv=variants(tn),words=t.split(/\s+/).map(nz).filter(Boolean).map(variants),hit=f=>{if(!tn)return true;const h=nz(f.name+' '+(f.brand||'')+' '+(f.code||''));return tv.some(x=>h.includes(x))||(words.length>1&&words.every(v=>v.some(x=>h.includes(x))))};
+   const row=f=>`<button class="li" data-f="${esc(f._id)}"><span class="n">${esc(f.name)}<small>${f.brand?esc(f.brand)+' · ':''}${f.basis==='portion'?'pro Portion':'pro 100 '+unitOf(f.basis)}${f.rw?' · Richtwert':''}${f.comm?' · von anderen':''}</small></span><span class="c">${fmt(f.n.kcal)} kcal</span></button>`;
    const rank=f=>{const n=nz(f.name);return tv.some(x=>n.startsWith(x))?0:tv.some(x=>n.includes(x))?1:2},byRank=(a,b)=>rank(a)-rank(b)||a.name.length-b.name.length;
    const mine=all.filter(f=>!f.builtin&&hit(f)).sort((a,b)=>(b.uses||0)-(a.uses||0)||(b.last||0)-(a.last||0));
-   const bas=all.filter(f=>f.builtin&&f.rw&&hit(f)),chain=tn?all.filter(f=>f.builtin&&!f.rw&&!f.off&&hit(f)):[],offr=tn?all.filter(f=>f.builtin&&f.off&&hit(f)).sort(byRank):[];chain.sort(byRank);
+   const bas=all.filter(f=>f.builtin&&f.rw&&hit(f)),chain=tn?all.filter(f=>f.builtin&&!f.rw&&!f.off&&!f.comm&&hit(f)):[],offr=tn?all.filter(f=>f.builtin&&f.off&&!f.comm&&hit(f)).sort(byRank):[];chain.sort(byRank);
    let h='';
    if(mine.length)h+=`<p class="sec-t">Meine Lebensmittel${t?'':' ('+mine.length+')'}</p>`+mine.slice(0,t?80:400).map(row).join('');
    if(bas.length)h+=`<p class="sec-t">Grundlebensmittel (Richtwerte pro 100 g/ml)</p>`+bas.sort(byRank).map(row).join('');
+   const comm=tn?all.filter(f=>f.comm&&hit(f)).sort(byRank):[];
+   if(comm.length)h+=`<p class="sec-t">Von anderen eingetragen</p>`+comm.slice(0,60).map(row).join('');
    if(offr.length)h+=`<p class="sec-t">Supermarkt &amp; Drogerie</p>`+offr.slice(0,60).map(row).join('');
-   if(chain.length)h+=`<p class="sec-t">McDonald's, Burger King &amp; KFC</p>`+chain.slice(0,60).map(row).join('');
+   if(chain.length)h+=`<p class="sec-t">McDonald's, Burger King &amp; KFC</p>`+chain.slice(0,150).map(row).join('');
    if(!tn)h+=`<p class="hint" style="margin-top:12px">Tipp: Such nach einem Produkt oder einer Marke, zum Beispiel „Milka“, „dmBio“, „Big Mac“ oder „Whopper“.</p>`;
    if(!h)h=`<p class="empty" style="margin-top:14px">Nichts gefunden. </p>`;
    h+=`<button class="btn sec" id="toMan">„${esc(q.value.trim()||'Neues Lebensmittel')}“ manuell anlegen</button>`;
@@ -617,6 +633,8 @@ function backupSheet(){
  <p class="hint">Gib den Code von deinem alten Handy ein. Deine Daten werden dann hierher geholt und mit diesem Handy zusammengeführt.</p>
  <input id="newCode" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters">
  <button class="btn" id="useCode">Daten holen</button></details>
+ <label class="chk"><input type="checkbox" id="shareOn" ${community.on()?'checked':''}> Meine neuen Lebensmittel in der gemeinsamen Bibliothek teilen</label>
+ <p class="hint">Geteilt werden nur Name, Marke, Barcode und Nährwerte deiner selbst angelegten oder gescannten Lebensmittel – nie deine Einträge oder Ziele. Dafür siehst du auch, was andere eingetragen haben.</p>
  <p class="sec-t">Zusätzlich als Datei</p>
  <button class="btn" id="bkDl">Sicherung herunterladen</button>
  <label class="btn sec" style="display:flex;align-items:center;justify-content:center;cursor:pointer">Sicherung wiederherstellen<input type="file" id="bkUp" accept=".json,application/json" style="display:none"></label>
@@ -626,6 +644,7 @@ function backupSheet(){
  <button class="btn sec" id="bkCp">Sicherung als Text kopieren</button>
  <textarea id="bkTx" rows="4" style="width:100%;margin-top:10px;font:14px system-ui;border:1.5px solid var(--line);border-radius:12px;padding:8px;background:var(--bg);color:var(--ink)" placeholder="Gesicherten Text hier einfügen"></textarea>
  <button class="btn sec" id="bkIn">Text wiederherstellen</button></details>`);
+ $('#shareOn').onchange=e=>{community.setOn(e.target.checked);$('#bkMsg').textContent=e.target.checked?'Teilen ist eingeschaltet.':'Teilen ist ausgeschaltet.'};
  $('#cpCode').onclick=async()=>{try{await navigator.clipboard.writeText(cloud.pretty(cloud.code()));$('#bkMsg').textContent='Code kopiert.'}catch(e){$('#bkMsg').textContent='Bitte den Code oben markieren und kopieren.'}};
  $('#useCode').onclick=async()=>{const c=$('#newCode').value.toLowerCase().replace(/[^a-z0-9]/g,'');if(!/^[a-f0-9]{32}$/.test(c)){$('#bkMsg').textContent='Der Code hat 32 Zeichen (Buchstaben a–f und Zahlen). Bitte prüfen.';return}$('#bkMsg').textContent='Daten werden geholt …';cloud.setCode(c);await cloud.pull();if(cloud.state==='ok'){close();render();toast('Daten geholt – alles ist wieder da')}else $('#bkMsg').textContent='Das hat nicht geklappt. Bist du online?'};
  const restore=t=>{try{const j=JSON.parse(t);if(!j||j.app!=='kalorientracker'||typeof j.docs!=='object')throw 0;docs=j.docs;lsSave();close();render();toast('Sicherung wiederhergestellt')}catch(err){$('#bkMsg').textContent='Das ist keine gültige Sicherung.'}};
@@ -638,7 +657,12 @@ render();status();
 /* Daten dauerhaft halten: Browser um bleibenden Speicher bitten und aus dem Zweitspeicher wiederherstellen */
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 IDB.get().then(b=>{if(b&&typeof b==='object'&&(b._saved||0)>(docs._saved||0)){if(!b.settings&&docs.settings)b.settings=docs.settings;docs=b;if(docs.settings)keepSettings(docs.settings);try{localStorage.setItem('kt1:docs',JSON.stringify(docs))}catch(e){}render()}else if(Object.keys(docs).length)IDB.set(JSON.parse(JSON.stringify(docs))).catch(()=>{})}).catch(()=>{});
-cloud.pull();
+cloud.pull();community.pull();community.flush();
+/* Neue Version automatisch laden, wenn die App wieder geöffnet wird */
+const APPV='v11';
+async function checkUpdate(){if(!cloud.ok()||navigator.onLine===false||ov.classList.contains('on'))return;try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j&&j.v&&j.v!==APPV){const sw=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(sw)await sw.update().catch(()=>{});location.reload()}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkUpdate();community.pull()}});
+setTimeout(checkUpdate,3000);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
